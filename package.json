@@ -176,6 +176,7 @@
     "vite": "^8.3.1"
   },
   "overrides": {
+    "tar": "^8.1.7",
     "uuid": "^14.0.1",
     "nanoid": "^3.3.17",
     "deepmerge-ts": "^8.0.1",
