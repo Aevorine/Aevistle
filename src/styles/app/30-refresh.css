@@ -43,15 +43,12 @@
 
 /* --- the sidebar ----------------------------------------------------------
  *
- * 212px rather than 185: the rail now carries group captions and 14px labels,
- * and the measured zero-truncation floor for the longest locale (Spanish
- * "Programados" with a live badge) was 185px at 16px type. Smaller type and
- * more room is the pairing that lets the rail read as navigation rather than
- * as a list of words.
+ * 185px, the measured zero-truncation floor, unchanged. An earlier draft
+ * widened it to 212 for the group captions; that 27px came out of the inbox's
+ * list pane, and `check:inbox-scale` (Linux Chrome) reported a blank separator
+ * band at the middle scroll state while Windows stayed green. The captions and
+ * 14px labels fit at the floor, so there is no reason to spend that width.
  */
-:root {
-  --sidebar-w: 212px;
-}
 
 /* Every rail rule below is desktop-only. The same `.sidebar` element is the
    phone's bottom tab bar at <=839.98px (10-narrow-shell.css), and a later
