@@ -100,7 +100,13 @@ import {
 import { HOLIDAY_PRESETS } from '../core/schedule/holidayPresets'
 import type { AppInfo, DataFolder, DataFolderChange } from '../core/platform/bridge'
 import type { BackgroundMailCheckState, ToggleShortcutState } from '../core/platform/ipc-contract'
-import { lastUpdateCheck, onUpdateCheck, runUpdateCheck } from '../core/platform/update'
+import {
+  lastAutoDownload,
+  lastUpdateCheck,
+  onAutoDownload,
+  onUpdateCheck,
+  runUpdateCheck,
+} from '../core/platform/update'
 import type { DownloadProgress, UpdateInfo } from '../core/platform/update'
 
 /**
@@ -911,15 +917,23 @@ export function SettingsView({ openAccountOnMount }: { openAccountOnMount?: bool
                 <span className="settingsid__address">{defaultAccount.fromAddress}</span>
               ) : null}
             </span>
-            <StatusChip
-              tone={identityNeedsAttention ? 'warning' : 'success'}
-              label={
-                identityNeedsAttention
-                  ? t('settings.identityAttention')
-                  : t('settings.identityHealthy')
-              }
-              dot
-            />
+            {/* No account is not an account in trouble. The row already says
+                "No mail account" and the whole card is the door to adding
+                one; a second "Needs attention" badge beside it only stole
+                the width the title needed and truncated it on a 360px phone
+                ("No mail acc…"). The badge returns the moment there *is* an
+                account whose health can actually be reported. */}
+            {defaultAccount ? (
+              <StatusChip
+                tone={identityNeedsAttention ? 'warning' : 'success'}
+                label={
+                  identityNeedsAttention
+                    ? t('settings.identityAttention')
+                    : t('settings.identityHealthy')
+                }
+                dot
+              />
+            ) : null}
             <IconChevronRight size={16} className="settingsrow__chevron" />
           </button>
 
@@ -1080,18 +1094,10 @@ export function SettingsView({ openAccountOnMount }: { openAccountOnMount?: bool
             <EmptyState
               icon={<IconMail size={24} />}
               title={t('compose.noAccount')}
-              action={
-                <Button
-                  variant="primary"
-                  icon={<IconPlus size={16} />}
-                  onClick={() => {
-                    setEditing(undefined)
-                    setDialogOpen(true)
-                  }}
-                >
-                  {t('account.add')}
-                </Button>
-              }
+              /* The card header already carries one primary "Add account".
+                 A second identical button in the empty state made the one
+                 card show the same action twice in ink, which reads as two
+                 different ways to do the same thing. */
             />
           ) : (
             // Grouped once there is more than one group — see `core/accounts`
@@ -3134,7 +3140,26 @@ function UpdateCard() {
    */
   const [info, setInfo] = useState<UpdateInfo | null>(() => lastUpdateCheck())
   const [checking, setChecking] = useState(false)
-  const [progress, setProgress] = useState<DownloadProgress | null>(null)
+  /**
+   * Seeded from the shared store, not `null`: the shell may have finished an
+   * automatic download long before Settings was opened, and the Install button
+   * has to be there when it is. The subscription covers the other order —
+   * Settings open while the startup download is still running.
+   */
+  const [progress, setProgress] = useState<DownloadProgress | null>(
+    () => lastAutoDownload()?.progress ?? null,
+  )
+  /**
+   * Which release that `progress` belongs to.
+   *
+   * The window can stay open for weeks, so a downloaded installer from 0.5.2
+   * must not become the Install button for a 0.5.3 that arrived afterwards —
+   * pressing it would install the older file under the newer headline. The
+   * check compares this to `info.latest` and hides a stale download.
+   */
+  const [progressVersion, setProgressVersion] = useState<string | null>(
+    () => lastAutoDownload()?.version ?? null,
+  )
   const [downloading, setDownloading] = useState(false)
 
   const canInstallHere = Boolean(bridge?.downloadUpdate && bridge?.installUpdate)
@@ -3150,6 +3175,24 @@ function UpdateCard() {
   // Settings and coming back spent another request every time, which is
   // exactly what the comment above it claimed was not happening.
   useEffect(() => onUpdateCheck(setInfo), [])
+
+  /**
+   * Known machine reasons the shell reports, translated here where the reader
+   * is. Everything else (a timeout, a 403 from GitHub) is already a sentence
+   * from the network stack and is shown as it arrived.
+   */
+  const errorText = useCallback(
+    (raw?: string) => (raw === 'BROWSER_PREVIEW' ? t('update.previewUnavailable') : raw),
+    [t],
+  )
+  useEffect(
+    () =>
+      onAutoDownload((state) => {
+        setProgress(state?.progress ?? null)
+        setProgressVersion(state?.version ?? null)
+      }),
+    [],
+  )
 
   /**
    * The manual check, which always says how it went.
@@ -3178,7 +3221,7 @@ function UpdateCard() {
       if (result.available) {
         toast.push({ tone: 'info', title: t('update.newVersionToast', { version: result.latest }) })
       } else if (result.error) {
-        toast.push({ tone: 'error', title: t('update.failed'), detail: result.error })
+        toast.push({ tone: 'error', title: t('update.failed'), detail: errorText(result.error) })
       } else {
         toast.push({ tone: 'success', title: t('update.upToDate', { version: result.current }) })
       }
@@ -3190,6 +3233,7 @@ function UpdateCard() {
   const download = async () => {
     if (!bridge?.downloadUpdate || !info?.asset) return
     setDownloading(true)
+    setProgressVersion(info.latest)
     setProgress({ receivedBytes: 0, totalBytes: info.asset.sizeBytes, done: false })
     try {
       const result = await bridge.downloadUpdate(info.asset)
@@ -3206,13 +3250,21 @@ function UpdateCard() {
     }
   }
 
+  /**
+   * A download only belongs to the release it was started for. See
+   * `progressVersion` — a stale file must not turn into the Install button
+   * for a newer headline.
+   */
+  const shownProgress =
+    progressVersion && info && progressVersion !== info.latest ? null : progress
   const percent =
-    progress && progress.totalBytes > 0
-      ? Math.min(100, Math.round((progress.receivedBytes / progress.totalBytes) * 100))
+    shownProgress && shownProgress.totalBytes > 0
+      ? Math.min(100, Math.round((shownProgress.receivedBytes / shownProgress.totalBytes) * 100))
       : 0
 
   const install = async () => {
     if (!bridge?.installUpdate || !progress?.done || !progress.path) return
+    if (progressVersion && info && progressVersion !== info.latest) return
     if (progress.checksumVerified === false) {
       const ok = await confirm({
         title: t('update.installUnverifiedTitle'),
@@ -3260,6 +3312,18 @@ function UpdateCard() {
       <div className="card__body">
         <div className="section-label">{t('update.title')}</div>
 
+        {/* The switch that owns the whole card's behaviour, above the version
+            it governs rather than after the install instructions. It is on by
+            default and stored in settings, so it survives a restart; turning
+            it off stops both the startup check and the daily one, while the
+            manual button below keeps working. */}
+        <Switch
+          checked={state.settings.updateCheckOnStart}
+          onChange={(v) => dispatch({ type: 'patchSettings', patch: { updateCheckOnStart: v } })}
+          title={t('update.onStart')}
+          description={t('update.onStartHint')}
+        />
+
         {/*
           Three states, not two.
 
@@ -3288,7 +3352,7 @@ function UpdateCard() {
               {checking
                 ? t('update.checking')
                 : info?.error
-                  ? `${t('update.failed')} — ${info.error}`
+                  ? `${t('update.failed')} — ${errorText(info.error)}`
                   : info
                     ? /*
                        * The timestamp itself, not a relative phrase.
@@ -3319,7 +3383,7 @@ function UpdateCard() {
           <>
             {info.notes ? <div className="update-notes">{info.notes}</div> : null}
 
-            {progress && !progress.done ? (
+            {shownProgress && !shownProgress.done ? (
               <>
                 <div className="progress">
                   <div className="progress__bar" style={{ width: `${percent}%` }} />
@@ -3328,12 +3392,12 @@ function UpdateCard() {
               </>
             ) : null}
 
-            {progress?.done && progress.checksumVerified === false ? (
+            {shownProgress?.done && shownProgress.checksumVerified === false ? (
               <Banner tone="warning">{t('update.unverifiedBanner')}</Banner>
             ) : null}
 
             <div className="btn-row">
-              {canInstallHere && info.asset && !progress?.done ? (
+              {canInstallHere && info.asset && !shownProgress?.done ? (
                 <Button
                   variant="primary"
                   icon={<IconDownload size={16} />}
@@ -3344,7 +3408,7 @@ function UpdateCard() {
                 </Button>
               ) : null}
 
-              {canInstallHere && progress?.done && progress.path ? (
+              {canInstallHere && shownProgress?.done && shownProgress.path ? (
                 <Button variant="primary" onClick={install}>
                   {t('update.install')}
                 </Button>
@@ -3372,12 +3436,6 @@ function UpdateCard() {
           </>
         ) : null}
 
-        <Switch
-          checked={state.settings.updateCheckOnStart}
-          onChange={(v) => dispatch({ type: 'patchSettings', patch: { updateCheckOnStart: v } })}
-          title={t('update.onStart')}
-          description={t('update.onStartHint')}
-        />
       </div>
       {confirmElement}
     </Card>

@@ -331,11 +331,117 @@ export async function runUpdateCheck(
   return info
 }
 
+// ---------------------------------------------------------------------------
+// Automatic download, shared by the shell and the Settings card
+// ---------------------------------------------------------------------------
+
+/**
+ * A download the app started on its own.
+ *
+ * `progress` carries the same shape the manual download button uses, so the
+ * card can draw either path with one renderer. `version` is kept beside it
+ * because a newer release can supersede a finished download while the window
+ * stays open for weeks.
+ */
+export interface AutoDownloadState {
+  version: string
+  progress: DownloadProgress
+}
+
+let autoDownload: AutoDownloadState | null = null
+let autoDownloadInFlight: string | null = null
+/** The shared promise a second caller for the same version waits on. */
+let autoDownloadInFlightPromise: Promise<AutoDownloadState | null> | null = null
+const autoDownloadListeners = new Set<(state: AutoDownloadState | null) => void>()
+
+/** What the last automatic download is doing, or `null` if none has run. */
+export function lastAutoDownload(): AutoDownloadState | null {
+  return autoDownload
+}
+
+/** Subscribe to start/finish/failure. Returns the unsubscribe function. */
+export function onAutoDownload(
+  listener: (state: AutoDownloadState | null) => void,
+): () => void {
+  autoDownloadListeners.add(listener)
+  return () => {
+    autoDownloadListeners.delete(listener)
+  }
+}
+
+function publishAutoDownload(state: AutoDownloadState | null): void {
+  autoDownload = state
+  for (const listener of [...autoDownloadListeners]) listener(state)
+}
+
+/**
+ * Download `asset` once, in the background.
+ *
+ * Deliberately does not install. Installing closes and replaces the window
+ * (desktop) or opens Android's own confirmation screen; both are decisions the
+ * person at the keyboard has to make. "Automatic updates" here means the app
+ * fetches the bytes without being asked, not that it restarts itself under
+ * someone mid-sentence.
+ *
+ * Joining, not racing: a startup check and the once-a-day check can both see
+ * the same release, and a second click on Download can arrive while the first
+ * is running. Any caller for a version already in flight gets the state that
+ * is already being published instead of a second 100 MB transfer.
+ */
+export async function runAutoDownload(
+  version: string,
+  asset: UpdateAsset,
+  download: (asset: UpdateAsset) => Promise<DownloadProgress>,
+): Promise<AutoDownloadState | null> {
+  if (autoDownload?.version === version && autoDownload.progress.done) return autoDownload
+  if (autoDownloadInFlight === version && autoDownloadInFlightPromise) {
+    return autoDownloadInFlightPromise
+  }
+
+  publishAutoDownload({
+    version,
+    progress: { receivedBytes: 0, totalBytes: asset.sizeBytes, done: false },
+  })
+
+  /*
+   * The promise is shared, not the component state. A second caller has to
+   * receive the *finished* state, not the zero-byte state that happened to be
+   * published when it arrived — otherwise the startup check and a Settings
+   * card opened mid-download would disagree about whether the file exists.
+   */
+  const promise = (async (): Promise<AutoDownloadState | null> => {
+    try {
+      const progress = await download(asset)
+      const finished: AutoDownloadState = { version, progress }
+      publishAutoDownload(finished)
+      return finished
+    } catch {
+      /* A background download that failed is not a dialog. The manual button
+         in Settings still reports its own errors, and the next launch retries. */
+      publishAutoDownload(null)
+      return null
+    }
+  })()
+
+  autoDownloadInFlight = version
+  autoDownloadInFlightPromise = promise
+  try {
+    return await promise
+  } finally {
+    autoDownloadInFlight = null
+    autoDownloadInFlightPromise = null
+  }
+}
+
 /** Test seam, matching `__setBridge` — lets a check script start from clean. */
 export function __resetUpdateChecks(): void {
   lastCheck = null
   startupCheckClaimed = false
+  autoDownload = null
+  autoDownloadInFlight = null
+  autoDownloadInFlightPromise = null
   listeners.clear()
+  autoDownloadListeners.clear()
 }
 
 export interface DownloadProgress {

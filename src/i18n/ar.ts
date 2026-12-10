@@ -90,6 +90,9 @@ export const ar: Translations = {
   'nav.templates': 'القوالب',
   'nav.logs': 'السجل',
   'nav.settings': 'الإعدادات',
+  'nav.group.mail': 'البريد',
+  'nav.group.organize': 'التنظيم',
+  'nav.group.system': 'النظام',
   'settings.group.common': 'الأساسيات',
   'settings.group.mail': 'البريد',
   'settings.group.data': 'البيانات والأجهزة',
@@ -603,7 +606,7 @@ export const ar: Translations = {
   'time.overdue': 'متأخر',
 
   'preview.title': 'معاينة داخل المتصفح',
-  'preview.body': 'أنت تشغّل Aevistle داخل متصفح، لذا لا يمكنه فتح اتصال بالبريد. كل ما عدا ذلك — الجدولة والمرفقات والإعدادات — يعمل تماماً كما في التطبيق المثبّت.',
+  'preview.body': 'معاينة: إرسال البريد غير متاح، والباقي يعمل.',
 
   // --- added in this release ---
   'account.testCancel': 'إيقاف الاختبار',
@@ -651,11 +654,16 @@ export const ar: Translations = {
   'update.openPage': 'فتح صفحة الإصدار',
   'update.androidHint': 'يفتح التنزيل في المتصفح، وسيطلب منك أندرويد تأكيد التثبيت.',
   'update.failed': 'تعذّر التحقق من التحديثات',
+  'update.previewUnavailable': 'لا يمكن لمعاينة المتصفح التحقق من التحديثات؛ التطبيق المثبّت يفعل ذلك عند بدء التشغيل.',
   'update.lastChecked': 'آخر تحقق {when}',
   'update.currentVersion': 'تستخدم Aevistle {version}',
   'update.neverChecked': 'لم يُتحقق بعد',
-  'update.onStart': 'التحقق من التحديثات عند بدء التشغيل',
-  'update.onStartHint': 'يتصل بـ GitHub فقط. لا تُرسل أي بيانات حساب أو محتوى رسائل أو بيانات استخدام إطلاقاً.',
+  'update.onStart': 'التحديثات التلقائية',
+  'update.onStartHint':
+    'يتحقق عند بدء التشغيل وينزّل الإصدارات الجديدة في الخلفية. تبقى موافقتك مطلوبة قبل التثبيت. أوقفه لإيقاف الفحص التلقائي؛ يبقى الفحص اليدوي متاحاً. يتصل بـ GitHub فقط دون بيانات حساب أو محتوى رسائل.',
+  'update.autoDownloadHint': 'جارٍ التنزيل في الخلفية. ثبّته من الإعدادات → التحديثات عند الانتهاء.',
+  'update.downloadedToast': 'Aevistle {version} جاهز للتثبيت',
+  'update.downloadedToastHint': 'افتح الإعدادات → التحديثات للتثبيت. ستُطلب منك الموافقة.',
   'update.newVersionToast': 'Aevistle {version} متاح الآن',
   'update.unverifiedBanner': 'لم يتضمن هذا الإصدار مجموع تحقق، لذا تعذّر التحقق من التنزيل.',
   'update.installUnverifiedTitle': 'التثبيت دون تحقق؟',

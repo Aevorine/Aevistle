@@ -98,6 +98,9 @@ export const en = {
   'nav.templates': 'Templates',
   'nav.logs': 'Activity',
   'nav.settings': 'Settings',
+  'nav.group.mail': 'Mail',
+  'nav.group.organize': 'Organise',
+  'nav.group.system': 'System',
   'settings.group.common': 'Everyday',
   'settings.group.mail': 'Mail',
   'settings.group.data': 'Data and devices',
@@ -564,11 +567,16 @@ export const en = {
   'update.openPage': 'Open the release page',
   'update.androidHint': 'The download opens in your browser. Android will ask you to confirm the install.',
   'update.failed': 'Could not check for updates',
+  'update.previewUnavailable': 'The browser preview cannot check for updates; the installed app does so at launch.',
   'update.lastChecked': 'Last checked {when}',
   'update.currentVersion': 'You are running Aevistle {version}',
   'update.neverChecked': 'Not checked yet',
-  'update.onStart': 'Check for updates when Aevistle starts',
-  'update.onStartHint': 'Contacts GitHub only. No account details, message contents or usage data are ever sent.',
+  'update.onStart': 'Automatic updates',
+  'update.onStartHint':
+    'Checks at startup and downloads new versions in the background. You still confirm before installing. Turn off to stop automatic checks; manual checks keep working.',
+  'update.autoDownloadHint': 'Downloading in the background. Install it from Settings → Updates when it finishes.',
+  'update.downloadedToast': 'Aevistle {version} is ready to install',
+  'update.downloadedToastHint': 'Open Settings → Updates to install. You will be asked to confirm.',
   'update.newVersionToast': 'Aevistle {version} is available',
   'update.unverifiedBanner': 'This release did not publish a checksum, so the download could not be verified.',
   'update.installUnverifiedTitle': 'Install without verification?',
@@ -685,7 +693,7 @@ export const en = {
   'time.overdue': 'overdue',
 
   'preview.title': 'Browser preview',
-  'preview.body': 'You are running Aevistle in a browser, so it cannot open a mail connection. Everything else — scheduling, attachments, settings — behaves exactly as it does in the installed app.',
+  'preview.body': 'Preview: mail sending is off; everything else works.',
 
   // Receiving mail. AccountDialog's IMAP section, plus the Inbox screen.
   'inbox.sectionTitle': 'Receiving (IMAP)',

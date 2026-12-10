@@ -93,6 +93,9 @@ export const fr: Translations = {
   'nav.templates': 'Modèles',
   'nav.logs': 'Activité',
   'nav.settings': 'Paramètres',
+  'nav.group.mail': 'Courrier',
+  'nav.group.organize': 'Organiser',
+  'nav.group.system': 'Système',
   'settings.group.common': 'Courant',
   'settings.group.mail': 'Courrier',
   'settings.group.data': 'Données et appareils',
@@ -608,7 +611,7 @@ export const fr: Translations = {
   'time.overdue': 'en retard',
 
   'preview.title': 'Aperçu navigateur',
-  'preview.body': 'Vous utilisez Aevistle dans un navigateur : il ne peut donc pas ouvrir de connexion mail. Tout le reste — programmation, pièces jointes, réglages — se comporte exactement comme dans l’application installée.',
+  'preview.body': 'Aperçu : envoi de mail indisponible ; le reste fonctionne.',
 
   // --- added in this release ---
   'account.testCancel': 'Arrêter le test',
@@ -656,11 +659,16 @@ export const fr: Translations = {
   'update.openPage': 'Ouvrir la page de la version',
   'update.androidHint': 'Le téléchargement s’ouvre dans votre navigateur. Android vous demandera de confirmer l’installation.',
   'update.failed': 'Impossible de vérifier les mises à jour',
+  'update.previewUnavailable': 'L’aperçu navigateur ne peut pas vérifier les mises à jour ; l’application installée le fait au démarrage.',
   'update.lastChecked': 'Dernière vérification {when}',
   'update.currentVersion': 'Vous utilisez Aevistle {version}',
   'update.neverChecked': 'Jamais vérifié',
-  'update.onStart': 'Vérifier les mises à jour au démarrage',
-  'update.onStartHint': 'Contacte uniquement GitHub. Aucune information de compte, aucun contenu de message ni aucune donnée d’usage n’est envoyé.',
+  'update.onStart': 'Mises à jour automatiques',
+  'update.onStartHint':
+    'Vérifie au démarrage et télécharge les nouvelles versions en arrière-plan. L’installation reste à confirmer. Désactivez pour arrêter les vérifications automatiques ; la vérification manuelle reste disponible. Contacte uniquement GitHub, sans données de compte ni contenu de message.',
+  'update.autoDownloadHint': 'Téléchargement en arrière-plan. Installez-la depuis Réglages → Mises à jour une fois terminé.',
+  'update.downloadedToast': 'Aevistle {version} est prête à installer',
+  'update.downloadedToastHint': 'Ouvrez Réglages → Mises à jour pour installer. Une confirmation vous sera demandée.',
   'update.newVersionToast': 'Aevistle {version} est disponible',
   'update.unverifiedBanner': "Cette version n'a pas publié de somme de contrôle : le téléchargement n'a pas pu être vérifié.",
   'update.installUnverifiedTitle': 'Installer sans vérification ?',

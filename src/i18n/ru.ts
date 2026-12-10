@@ -92,6 +92,9 @@ export const ru: Translations = {
   'nav.templates': 'Шаблоны',
   'nav.logs': 'История',
   'nav.settings': 'Настройки',
+  'nav.group.mail': 'Почта',
+  'nav.group.organize': 'Организация',
+  'nav.group.system': 'Система',
   'settings.group.common': 'Основное',
   'settings.group.mail': 'Почта',
   'settings.group.data': 'Данные и устройства',
@@ -606,7 +609,7 @@ export const ru: Translations = {
   'time.overdue': 'просрочено',
 
   'preview.title': 'Просмотр в браузере',
-  'preview.body': 'Aevistle открыт в браузере, поэтому он не может установить почтовое соединение. Всё остальное — расписание, вложения, настройки — работает точно так же, как в установленном приложении.',
+  'preview.body': 'Просмотр: отправка почты недоступна, остальное работает.',
 
   // --- added in this release ---
   'account.testCancel': 'Остановить проверку',
@@ -654,11 +657,16 @@ export const ru: Translations = {
   'update.openPage': 'Открыть страницу выпуска',
   'update.androidHint': 'Загрузка откроется в браузере. Android попросит подтвердить установку.',
   'update.failed': 'Не удалось проверить обновления',
+  'update.previewUnavailable': 'В просмотре браузера проверка обновлений недоступна; установленное приложение делает это при запуске.',
   'update.lastChecked': 'Последняя проверка {when}',
   'update.currentVersion': 'У вас Aevistle {version}',
   'update.neverChecked': 'Проверка ещё не выполнялась',
-  'update.onStart': 'Проверять обновления при запуске',
-  'update.onStartHint': 'Обращается только к GitHub. Данные учётной записи, содержимое писем и статистика использования не передаются.',
+  'update.onStart': 'Автообновление',
+  'update.onStartHint':
+    'Проверяет при запуске и скачивает новые версии в фоне. Установку вы подтверждаете сами. Выключите, чтобы отключить автопроверку; ручная проверка останется. Обращается только к GitHub, без данных учётной записи и содержимого писем.',
+  'update.autoDownloadHint': 'Скачивание идёт в фоне. Установите из «Настройки → Обновления», когда завершится.',
+  'update.downloadedToast': 'Aevistle {version} готова к установке',
+  'update.downloadedToastHint': 'Откройте «Настройки → Обновления» для установки. Подтверждение потребуется.',
   'update.newVersionToast': 'Доступна версия Aevistle {version}',
   'update.unverifiedBanner': 'В этом выпуске не опубликована контрольная сумма, поэтому загрузку не удалось проверить.',
   'update.installUnverifiedTitle': 'Установить без проверки?',

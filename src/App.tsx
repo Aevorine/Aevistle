@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ComposeView } from './views/ComposeView'
 import { AppProvider, useApp } from './state/AppState'
 import { I18nContext, useI18n } from './i18n'
@@ -26,7 +26,12 @@ import {
 import { CommandPalette, type PaletteTarget } from './components/CommandPalette'
 import { CodeCheckProvider } from './state/CodeCheck'
 import { pushBackHandler } from './core/backStack'
-import { claimStartupUpdateCheck, runUpdateCheck } from './core/platform/update'
+import {
+  claimStartupUpdateCheck,
+  runAutoDownload,
+  runUpdateCheck,
+  type UpdateInfo,
+} from './core/platform/update'
 import brandMark from './assets/brand.png'
 import { Skeleton } from './components/Skeleton'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -113,6 +118,33 @@ const RUNE_NAV_ICONS = {
 } as const
 
 const COLLAPSE_KEY = 'aevistle.sidebar.collapsed'
+
+/**
+ * What the rail calls each run of tabs.
+ *
+ * Three groups, in the order the destinations are actually used: the things
+ * you do with mail, the things you organise once, and the one screen of
+ * preferences. The labels are navigation, not feature names — they exist so
+ * nine equal rows stop reading as one undifferentiated list.
+ *
+ * Deliberately keyed off `ViewId` and not off `NAV`, so a destination added
+ * later without a group still renders, under the previous caption, rather than
+ * disappearing. `MOBILE_NAV` never reaches this table: the caption render is
+ * gated on `!narrow`, and a phone has no rail to caption.
+ */
+const NAV_GROUP_KEY: Partial<
+  Record<ViewId, 'nav.group.mail' | 'nav.group.organize' | 'nav.group.system'>
+> = {
+  compose: 'nav.group.mail',
+  codes: 'nav.group.mail',
+  inbox: 'nav.group.mail',
+  schedule: 'nav.group.mail',
+  contacts: 'nav.group.organize',
+  templates: 'nav.group.organize',
+  workcal: 'nav.group.organize',
+  logs: 'nav.group.organize',
+  settings: 'nav.group.system',
+}
 
 /** Caps what a `.nav__badge` ever has to render.
  *
@@ -348,6 +380,31 @@ function Shell() {
   }, [ready])
 
   /**
+   * Fetch a release the check found, without installing it.
+   *
+   * `runAutoDownload` joins callers that ask for the same version, so the
+   * startup check, the daily check and a manual Download press cannot each
+   * start a 100 MB transfer. The toast says where it went; the Settings card
+   * draws the same progress from the shared store and keeps the Install button
+   * manual.
+   */
+  const autoDownloadUpdate = useCallback(
+    (info: UpdateInfo) => {
+      if (!info.available || !info.asset || !bridge?.downloadUpdate) return
+      const download = bridge.downloadUpdate.bind(bridge)
+      void runAutoDownload(info.latest, info.asset, download).then((state) => {
+        if (!state?.progress.done) return
+        toast.push({
+          tone: 'success',
+          title: t('update.downloadedToast', { version: info.latest }),
+          detail: t('update.downloadedToastHint'),
+        })
+      })
+    },
+    [bridge, toast, t],
+  )
+
+  /**
    * The update check, at startup, for real.
    *
    * It used to live in the Settings card, which meant it ran when *Settings*
@@ -394,16 +451,18 @@ function Shell() {
     const run = () => {
       void runUpdateCheck(() => bridge.checkForUpdate(), __APP_VERSION__).then((info) => {
         if (!info.available) return
+        const canAutoDownload = Boolean(bridge.downloadUpdate && info.asset)
         toast.push({
           tone: 'info',
           title: t('update.newVersionToast', { version: info.latest }),
-          detail: t('update.newVersionToastHint'),
+          detail: canAutoDownload ? t('update.autoDownloadHint') : t('update.newVersionToastHint'),
         })
+        if (canAutoDownload) autoDownloadUpdate(info)
       })
     }
     if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 5000 })
     else setTimeout(run, 2000)
-  }, [ready, bridge, state.settings.updateCheckOnStart, toast, t])
+  }, [ready, bridge, state.settings.updateCheckOnStart, toast, t, autoDownloadUpdate])
 
   /**
    * The same check again, roughly once a day, for as long as the window stays
@@ -436,16 +495,18 @@ function Shell() {
     const run = () => {
       void runUpdateCheck(() => bridge.checkForUpdate(), __APP_VERSION__).then((info) => {
         if (!info.available) return
+        const canAutoDownload = Boolean(bridge.downloadUpdate && info.asset)
         toast.push({
           tone: 'info',
           title: t('update.newVersionToast', { version: info.latest }),
-          detail: t('update.newVersionToastHint'),
+          detail: canAutoDownload ? t('update.autoDownloadHint') : t('update.newVersionToastHint'),
         })
+        if (canAutoDownload) autoDownloadUpdate(info)
       })
     }
     const interval = window.setInterval(run, ONE_DAY_MS)
     return () => window.clearInterval(interval)
-  }, [ready, bridge, state.settings.updateCheckOnStart, toast, t])
+  }, [ready, bridge, state.settings.updateCheckOnStart, toast, t, autoDownloadUpdate])
 
   /**
    * The bottom of the back stack: where the Android back gesture lands once
@@ -695,15 +756,23 @@ function Shell() {
               would be five tabs replaced by five different tabs, which reads
               as a flicker rather than as loading finishing. */}
           <nav className="nav" aria-label="Primary">
-            {navItems.map((item) => {
+            {navItems.map((item, index) => {
               const Icon = NAV_ICONS[item.icon]
+              const groupKey = narrow ? undefined : NAV_GROUP_KEY[item.id]
+              const prevKey =
+                narrow || index === 0 ? undefined : NAV_GROUP_KEY[navItems[index - 1].id]
               return (
-                <span key={item.id} className="nav__item" aria-disabled="true">
-                  <span className="nav__icon">
-                    <Icon size={17} />
+                <Fragment key={item.id}>
+                  {groupKey && groupKey !== prevKey ? (
+                    <div className="nav__group">{t(groupKey)}</div>
+                  ) : null}
+                  <span className="nav__item" aria-disabled="true">
+                    <span className="nav__icon">
+                      <Icon size={17} />
+                    </span>
+                    <span className="nav__label">{t(item.labelKey)}</span>
                   </span>
-                  <span className="nav__label">{t(item.labelKey)}</span>
-                </span>
+                </Fragment>
               )
             })}
           </nav>
@@ -741,14 +810,20 @@ function Shell() {
         </div>
 
         <nav className="nav" aria-label="Primary">
-          {navItems.map((item) => {
+          {navItems.map((item, index) => {
             const Icon =
               state.settings.visualStyle === 'runecircuit' && (item.icon === 'mail' || item.icon === 'key')
                 ? RUNE_NAV_ICONS[item.icon]
                 : NAV_ICONS[item.icon]
+            const groupKey = narrow ? undefined : NAV_GROUP_KEY[item.id]
+            const prevKey =
+              narrow || index === 0 ? undefined : NAV_GROUP_KEY[navItems[index - 1].id]
             return (
-              <button
-                key={item.id}
+              <Fragment key={item.id}>
+                {groupKey && groupKey !== prevKey ? (
+                  <div className="nav__group">{t(groupKey)}</div>
+                ) : null}
+                <button
                 type="button"
                 className="nav__item"
                 /* Names the screen for the measuring scripts. Clicking by
@@ -775,7 +850,8 @@ function Shell() {
                 {item.id === 'codes' && freshCodeCount > 0 ? (
                   <span className="nav__badge nav__badge--accent">{navBadgeText(freshCodeCount)}</span>
                 ) : null}
-              </button>
+                </button>
+              </Fragment>
             )
           })}
         </nav>

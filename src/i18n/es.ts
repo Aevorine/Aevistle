@@ -93,6 +93,9 @@ export const es: Translations = {
   'nav.templates': 'Plantillas',
   'nav.logs': 'Actividad',
   'nav.settings': 'Ajustes',
+  'nav.group.mail': 'Correo',
+  'nav.group.organize': 'Organizar',
+  'nav.group.system': 'Sistema',
   'settings.group.common': 'Habitual',
   'settings.group.mail': 'Correo',
   'settings.group.data': 'Datos y dispositivos',
@@ -608,7 +611,7 @@ export const es: Translations = {
   'time.overdue': 'atrasado',
 
   'preview.title': 'Vista previa en el navegador',
-  'preview.body': 'Estás usando Aevistle en un navegador, así que no puede abrir una conexión de correo. Todo lo demás — programación, adjuntos, ajustes — se comporta igual que en la aplicación instalada.',
+  'preview.body': 'Vista previa: el envío de correo no está disponible; el resto funciona.',
 
   // --- added in this release ---
   'account.testCancel': 'Detener la prueba',
@@ -656,11 +659,16 @@ export const es: Translations = {
   'update.openPage': 'Abrir la página de la versión',
   'update.androidHint': 'La descarga se abre en el navegador. Android te pedirá confirmar la instalación.',
   'update.failed': 'No se pudieron buscar actualizaciones',
+  'update.previewUnavailable': 'La vista previa del navegador no puede buscar actualizaciones; la app instalada lo hace al iniciar.',
   'update.lastChecked': 'Última comprobación {when}',
   'update.currentVersion': 'Estás usando Aevistle {version}',
   'update.neverChecked': 'Sin comprobar todavía',
-  'update.onStart': 'Buscar actualizaciones al iniciar',
-  'update.onStartHint': 'Solo contacta con GitHub. Nunca se envían datos de la cuenta, contenido de mensajes ni datos de uso.',
+  'update.onStart': 'Actualizaciones automáticas',
+  'update.onStartHint':
+    'Comprueba al iniciar y descarga las nuevas versiones en segundo plano. La instalación sigue pidiendo confirmación. Desactívalo para detener las comprobaciones automáticas; la manual sigue disponible. Solo contacta con GitHub, sin datos de cuenta ni contenido de mensajes.',
+  'update.autoDownloadHint': 'Descargando en segundo plano. Instálala desde Ajustes → Actualizaciones al terminar.',
+  'update.downloadedToast': 'Aevistle {version} está lista para instalar',
+  'update.downloadedToastHint': 'Abre Ajustes → Actualizaciones para instalar. Se te pedirá confirmación.',
   'update.newVersionToast': 'Aevistle {version} está disponible',
   'update.unverifiedBanner': 'Esta versión no publicó una suma de comprobación, así que la descarga no pudo verificarse.',
   'update.installUnverifiedTitle': '¿Instalar sin verificación?',

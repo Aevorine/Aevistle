@@ -794,7 +794,13 @@ export interface Settings {
   draftHistoryEnabled?: boolean
 
   // --- updates ------------------------------------------------------------
-  /** Ask GitHub for the latest release when the app starts. Sends no user data. */
+  /**
+   * Automatic updates: check GitHub at startup and, when a newer release
+   * exists, download it in the background. Installing still asks first — this
+   * never closes or replaces the window on its own. Off stops the startup and
+   * daily checks; the manual check in Settings keeps working. Sends no user
+   * data. Default on.
+   */
   updateCheckOnStart: boolean
 
   // --- control interface ----------------------------------------------------

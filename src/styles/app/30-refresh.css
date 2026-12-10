@@ -1,0 +1,529 @@
+/* ==========================================================================
+   30 — Refresh: editorial dashboard, settings rail, calmer chrome
+
+   Loaded last, on purpose. Everything here is either a new block class of its
+   own or an override of an older rule that must win. Nothing in this file
+   restates a token or a layout the layers above already own; it retunes the
+   few surfaces the app shows most — the sidebar, the primary button, the
+   desktop Home screen and desktop Settings — and leaves the phone layouts,
+   the list screens and the dialog system untouched.
+
+   The direction is the one mainstream product sites converge on: a warm
+   neutral ground, one ink weight for the primary action, hairline surfaces
+   instead of shadows, and a single accent reserved for selection and focus.
+   The primary button moving from accent blue to ink is the load-bearing
+   change: on a warm page a bright blue rectangle is the loudest thing in the
+   window, and it competes with the one action it is supposed to announce.
+   ========================================================================== */
+
+/* --- paper ground, brightened one step ------------------------------------
+ *
+ * The default style's card sat only eleven luminance steps above its page,
+ * which is enough to see the border but not enough for the card to read as a
+ * separate sheet. Lifting the card and the sidebar while leaving the page
+ * where it is widens that step without making the window white. Contrast only
+ * improves: every ink token is darker than the surfaces it is read on, and
+ * check-contrast computes the pairs rather than trusting this sentence.
+ */
+:root[data-style="paper"],
+:root[data-style="paper"][data-theme="light"] {
+  --bg: #f1eee7;
+  --surface-1: #fffdf8;
+  --surface-2: #f7f4ec;
+  --surface-3: #ece7db;
+  --surface-inset: #f3f0e8;
+  --border: #e7e1d4;
+  --border-strong: #d4ccbc;
+  --border-subtle: #eee9df;
+  /* Paper's 6px control corner is the one rung that reads as "old desktop
+     app" beside a 12px card. 8px is the same ladder step the other styles
+     use and matches the card's family without flattening it. */
+  --r-sm: 8px;
+}
+
+/* --- the sidebar ----------------------------------------------------------
+ *
+ * 212px rather than 185: the rail now carries group captions and 14px labels,
+ * and the measured zero-truncation floor for the longest locale (Spanish
+ * "Programados" with a live badge) was 185px at 16px type. Smaller type and
+ * more room is the pairing that lets the rail read as navigation rather than
+ * as a list of words.
+ */
+:root {
+  --sidebar-w: 212px;
+}
+
+/* Every rail rule below is desktop-only. The same `.sidebar` element is the
+   phone's bottom tab bar at <=839.98px (10-narrow-shell.css), and a later
+   unscoped `padding` on it would have overwritten that bar's safe-area inset
+   and its 56px tab height. Scoping is the difference between a refresh and a
+   mobile regression. */
+@media (min-width: 840px) {
+.sidebar {
+  background: var(--surface-2);
+  border-inline-end: 1px solid var(--border);
+  padding: var(--sp-2) 10px;
+  gap: 0;
+}
+
+.brand {
+  padding: 10px 8px 16px;
+  gap: 10px;
+}
+.brand__name {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.brand__mark {
+  width: 28px;
+  height: 28px;
+}
+
+.nav {
+  gap: 1px;
+}
+
+/* A quiet signpost, not a second heading. Sentence case in Latin locales and
+   the ordinary word in CJK; the tracking is what separates it from the rows
+   below at the same 14px rank. */
+.nav__group {
+  padding: 16px 10px 5px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nav__group:first-child {
+  padding-top: 4px;
+}
+
+.nav__item {
+  min-height: 38px;
+  padding: 6px 10px;
+  gap: 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--text-sm);
+  font-weight: 480;
+}
+.nav__icon {
+  width: 18px;
+  height: 18px;
+}
+.nav__icon svg {
+  width: 18px;
+  height: 18px;
+}
+/* The selected screen is a filled pill, the way every modern rail expresses
+   it. The old 3px bar stays gone: at this padding it read as a clipping
+   artefact rather than as a marker. */
+.nav__item[aria-current="page"] {
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  font-weight: 600;
+}
+.nav__item[aria-current="page"]::before {
+  display: none;
+}
+.nav__badge {
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  font-size: var(--text-xs);
+}
+
+.sidebar__footer {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-1);
+  padding-top: var(--sp-3);
+}
+.shell[data-collapsed="true"] .sidebar__footer {
+  flex-direction: column;
+}
+.shell[data-collapsed="true"] .nav__group {
+  display: none;
+}
+}
+
+/* --- the primary action ---------------------------------------------------
+ *
+ * Ink rather than accent. It follows the theme by construction — `--text-1`
+ * is the readable ink on `--surface-1`, and `--bg` is the ground behind it —
+ * so the same rule gives near-black on paper and warm off-white in dark mode.
+ * The glow is removed with it: a shadow tuned for a saturated fill only adds
+ * haze under a neutral one.
+ */
+.btn--primary {
+  background: var(--text-1);
+  color: var(--bg);
+  box-shadow: var(--shadow-sm);
+}
+.btn--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text-1) 88%, var(--accent));
+}
+.btn--primary:active:not(:disabled) {
+  background: color-mix(in srgb, var(--text-1) 82%, var(--accent));
+}
+/* The running spinner and icon inherit the label's ink. */
+.btn--primary .spinner {
+  border-color: color-mix(in srgb, currentColor 28%, transparent);
+  border-top-color: currentColor;
+}
+
+/* --- info banners ---------------------------------------------------------
+ *
+ * A page-sized blue rectangle at the top of the window was the first thing
+ * anyone saw in the browser preview. Informational notices are not alarms:
+ * neutral surface, one accent glyph, ordinary ink. Warning and danger keep
+ * their palettes, because those are the ones that have to be noticed.
+ */
+.banner--info {
+  background: var(--surface-1);
+  border-color: var(--border);
+  color: var(--text-1);
+}
+.banner--info .banner__icon {
+  color: var(--accent);
+}
+.banner--info .banner__title {
+  font-weight: 600;
+}
+/* The reading cap exists for prose that runs for paragraphs. A notice is one
+   or two sentences and was wrapping at 68ch inside a 1200px band, leaving a
+   third of the banner empty. */
+.banner--info .banner__body {
+  max-width: none;
+}
+
+/* The compose screen's band is deliberately button-sized (see 14-growth.css),
+   but its label sat at a field label's ink. One step darker names the screen
+   without spending the height a full heading would cost. */
+.view--compose .composetop__title {
+  color: var(--text-1);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* --- desktop Home: a dashboard, not a list of six rows --------------------
+ *
+ * The phone Home already has a greeting, three figures and a fixed grid; the
+ * desktop was still six identical full-width rows. At 1440px that is a column
+ * of 64px bars with 900px of empty paper under it. This lays out the same
+ * facts as a dashboard: an editorial greeting, three today figures, every
+ * destination as a compact card, and the next sends beside them.
+ */
+.view--home-dash {
+  padding-top: var(--sp-2);
+}
+.view--home-dash .view__inner {
+  max-width: 1180px;
+  gap: var(--sp-6);
+}
+
+.dashhero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-6);
+  padding: var(--sp-2) 0 0;
+}
+.dashhero__text {
+  min-width: 0;
+}
+/* Serif display, the one place the prose face is used for a heading. At 32px
+   the CJK strokes are well clear of the rasterisation floor the type notes
+   describe, and Times at the same size is the editorial register the whole
+   refresh is aiming at. */
+.dashhero__greet {
+  margin: 0;
+  font-family: var(--font-prose);
+  font-size: clamp(28px, 2.5vw, 38px);
+  font-weight: 400;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  color: var(--text-1);
+}
+.dashhero__date {
+  margin: 7px 0 0;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+}
+.dashhero__actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-bottom: 2px;
+}
+
+.dashstats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.dashstat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+.dashstat:hover {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+.dashstat__n {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dashstat__k {
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.dashstat[data-alert] .dashstat__n {
+  color: var(--danger);
+}
+
+.dashbody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--sp-6);
+  align-items: start;
+}
+
+.dashgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+  gap: var(--sp-3);
+}
+
+.dashcard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  min-height: 104px;
+  padding: var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+.dashcard:hover {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+.dashcard:focus-visible,
+.dashstat:focus-visible {
+  outline: var(--ring);
+  outline-offset: var(--ring-offset);
+}
+.dashcard__plate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  color: var(--accent);
+}
+.dashcard__badge {
+  position: absolute;
+  top: -5px;
+  inset-inline-end: -7px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--r-full);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+.dashcard__label {
+  max-width: 100%;
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The next-sends card reuses the phone's module rows and drops the margins
+   that module carried when it sat full-width under a hero. */
+.dashside .homemod {
+  margin: 0;
+  border-color: var(--border);
+}
+.dashside .homemod__title {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+.dashside .homemod__head {
+  min-height: var(--ctl-md);
+}
+
+@media (max-width: 1100px) {
+  .view--home-dash .view__inner {
+    max-width: none;
+  }
+  .dashbody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashgrid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .dashhero {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--sp-4);
+  }
+  .dashstats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* --- desktop Settings: an index rail beside the cards ---------------------
+ *
+ * Below 1100px the page keeps its existing single column and sticky jump bar.
+ * At a desktop width the jump bar's twenty chips become a left rail: the same
+ * links, the same IntersectionObserver, read top-to-bottom instead of as two
+ * wrapped lines above the content. Nothing in the markup moves — the nav is
+ * already a grid child (`.view__inner--grid > .settingsnav`), so this is
+ * placement and rhythm only.
+ */
+@media (min-width: 1100px) {
+  .view--settings .view__inner--grid {
+    grid-template-columns: 208px minmax(0, 1fr);
+    column-gap: var(--sp-8);
+  }
+  /* The band is empty on a desktop — `hideTitle` leaves a clipped h1 and the
+     palette button is hidden above 840px — so it contributes no content and
+     no rule here. */
+  .view--settings .view__inner--grid > .page-head {
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .view--settings .view__inner--grid > .page-head::after {
+    display: none;
+  }
+  .view--settings .view__inner--grid > .page-head,
+  .view--settings .view__inner--grid > .banner,
+  .view--settings .view__inner--grid > .settings-section {
+    grid-column: 1 / -1;
+  }
+  .view--settings .view__inner--grid > .settingssearch {
+    grid-column: 1 / -1;
+    max-width: 560px;
+  }
+  .view--settings .view__inner--grid > .settingsnav {
+    grid-column: 1;
+    /* Long enough for the twenty sections plus their anchor rows; the grid
+       would otherwise end the sticky area before the last card. */
+    grid-row: 4 / span 80;
+    position: sticky;
+    top: var(--sp-4);
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-self: start;
+    gap: 1px;
+    max-height: calc(100vh - var(--sp-8));
+    overflow-y: auto;
+    margin: 0;
+    padding: 0 var(--sp-3) 0 0;
+    border: 0;
+    border-inline-end: 1px solid var(--border-subtle);
+    background: transparent;
+    scrollbar-width: thin;
+  }
+  .view--settings .settingsnav__link {
+    width: 100%;
+    min-height: 36px;
+    padding: 7px 10px;
+    border: 0;
+    border-inline-start: 2px solid transparent;
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--text-2);
+    font-size: var(--text-sm);
+    text-align: start;
+    cursor: pointer;
+    transition:
+      background var(--dur-fast) var(--ease),
+      color var(--dur-fast) var(--ease),
+      border-color var(--dur-fast) var(--ease);
+  }
+  .view--settings .settingsnav__link:hover {
+    background: var(--surface-hover);
+    color: var(--text-1);
+  }
+  .view--settings .settingsnav__link[aria-current="true"] {
+    border-inline-start-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+    color: var(--text-1);
+    font-weight: 600;
+  }
+  .view--settings .view__inner--grid > .card {
+    grid-column: 2;
+  }
+}
+
+/* --- edges ----------------------------------------------------------------
+ *
+ * A thin, low-contrast scrollbar. The default Windows/Chromium bar is a 17px
+ * light gutter that reads as a second panel beside a warm page; this keeps
+ * the affordance and takes it out of the composition. Pointer-only, so the
+ * phone and tablet scroll with their platform's own overlay bars.
+ */
+@media (pointer: fine) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+}

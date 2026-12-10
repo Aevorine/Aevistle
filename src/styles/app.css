@@ -116,3 +116,6 @@
 /* After the shared shapes on purpose: the lock screen replaces the shell
    outright (see LockScreen.tsx), so nothing here contests anything above. */
 @import './app/29-applock.css';
+/* Loaded last: the desktop dashboard, settings rail and calmer chrome. See
+   its header for why this is an additive layer rather than edits in place. */
+@import './app/30-refresh.css';

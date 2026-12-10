@@ -966,7 +966,7 @@ export function HomeView({
   }
 
   return (
-    <div className={narrow ? 'view view--home view--home-grid' : 'view view--home'}>
+    <div className={narrow ? 'view view--home view--home-grid' : 'view view--home view--home-dash'}>
       <div className="view__inner">
         {narrow ? (
           <>
@@ -1164,12 +1164,149 @@ export function HomeView({
             </section>
           </>
         ) : (
-          <div className="hometiles">
-            {/* A desktop reaches all five `HOME_SECTIONS` from its own sidebar
-                tabs, so only the features are drawn here — unchanged from
-                before this screen grew a phone layout. */}
-            {HOME_FEATURES.map(({ id }) => tileRow(id))}
-          </div>
+          /*
+            The desktop dashboard.
+
+            The phone's hero and grid were built for 360px and stop being a
+            layout at 1440 — eight 88px cells across a 1000px card is mostly
+            empty plate. This is the same three facts and the same destinations
+            arranged for the width that is actually there: an editorial
+            greeting, three figures, every destination as a compact card, and
+            the next sends beside them.
+
+            `ranked` rather than `HOME_GRID_ORDER`: on this screen there is no
+            eight-cell bound to respect (the bound exists to keep a phone's
+            height fixed), so the useful order is the device's own — the same
+            ranking the phone grid uses, including anything a user renamed or
+            re-iconed.
+          */
+          <>
+            <header className="dashhero">
+              <div className="dashhero__text">
+                <h1 className="dashhero__greet">{t(GREETING_KEY[tod])}</h1>
+                <p className="dashhero__date">
+                  {formatDateTime(Date.now(), {
+                    dateStyle: undefined,
+                    timeStyle: undefined,
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                  })}
+                </p>
+              </div>
+              <div className="dashhero__actions">
+                <Button
+                  variant="primary"
+                  icon={<IconMail size={16} />}
+                  onClick={goCompose}
+                >
+                  {t('compose.title')}
+                </Button>
+              </div>
+            </header>
+
+            <div className="dashstats">
+              <button
+                type="button"
+                className="dashstat"
+                onClick={() => openDest('schedule', 'today')}
+              >
+                <span className="dashstat__n">{t('home.todayQueuedN', { n: todayQueued })}</span>
+                <span className="dashstat__k">{t('home.todayQueuedLabel')}</span>
+              </button>
+              <button
+                type="button"
+                className="dashstat"
+                onClick={() => openDest('logs', 'sentToday')}
+              >
+                <span className="dashstat__n">{t('home.todaySentN', { n: todaySent })}</span>
+                <span className="dashstat__k">{t('home.todaySentLabel')}</span>
+              </button>
+              <button
+                type="button"
+                className="dashstat"
+                data-alert={todayFailed > 0 || undefined}
+                onClick={() => openDest('logs', 'failedToday')}
+              >
+                <span className="dashstat__n">{t('home.todayFailedN', { n: todayFailed })}</span>
+                <span className="dashstat__k">{t('home.todayFailedLabel')}</span>
+              </button>
+            </div>
+
+            <div className="dashbody">
+              <section className="dashgrid" aria-label={t('nav.home')}>
+                {ranked.map((id) => {
+                  const Icon = glyphFor(id)
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className="dashcard"
+                      data-view={id}
+                      onClick={() => openDest(id)}
+                    >
+                      <span className="dashcard__plate">
+                        {Icon ? <Icon size={20} /> : null}
+                        {id === 'schedule' && armedCount > 0 ? (
+                          <span className="dashcard__badge">
+                            {armedCount > 99 ? '99+' : armedCount}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="dashcard__label">{labelOf(id)}</span>
+                    </button>
+                  )
+                })}
+              </section>
+
+              <aside className="dashside">
+                <section className="homemod">
+                  <div className="homemod__head">
+                    <h2 className="homemod__title">{t('home.upcoming')}</h2>
+                    <button
+                      type="button"
+                      className="homemod__more"
+                      onClick={() => openDest('schedule')}
+                    >
+                      {t('home.upcomingAll', { n: armedCount })}
+                    </button>
+                  </div>
+                  {upcoming.length === 0 ? (
+                    <p className="homemod__empty">{t('home.upcomingEmpty')}</p>
+                  ) : (
+                    upcoming.map((u) => {
+                      const w = whenBadge(u.at)
+                      return (
+                        <button
+                          key={u.id}
+                          type="button"
+                          className="homemod__row"
+                          onClick={() => openDest('schedule')}
+                        >
+                          <span className="homemod__when">
+                            <span>{w.day}</span>
+                            <b>{w.time}</b>
+                          </span>
+                          <span className="homemod__text">
+                            <span className="homemod__t1">{u.name}</span>
+                            <span className="homemod__t2">
+                              {u.to ||
+                                formatDateTime(u.at, {
+                                  dateStyle: 'medium',
+                                  timeStyle: 'short',
+                                })}
+                            </span>
+                          </span>
+                          <IconChevronRight size={16} />
+                        </button>
+                      )
+                    })
+                  )}
+                </section>
+              </aside>
+            </div>
+          </>
         )}
       </div>
 

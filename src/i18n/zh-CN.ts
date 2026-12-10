@@ -88,6 +88,9 @@ export const zhCN: Translations = {
   'nav.templates': '模板',
   'nav.logs': '发送记录',
   'nav.settings': '设置',
+  'nav.group.mail': '邮件',
+  'nav.group.organize': '整理',
+  'nav.group.system': '系统',
   'settings.group.common': '常用',
   'settings.group.mail': '邮件',
   'settings.group.data': '数据与设备',
@@ -598,7 +601,7 @@ export const zhCN: Translations = {
   'time.overdue': '已逾期',
 
   'preview.title': '浏览器预览模式',
-  'preview.body': '你现在在浏览器里运行 Aevistle，所以它开不了邮件连接。除此之外 —— 定时、附件、设置 —— 全都和装好的应用一模一样。',
+  'preview.body': '预览：邮件收发不可用，其余功能与桌面版一致。',
 
   // --- added in this release ---
   'account.testCancel': '停止测试',
@@ -646,11 +649,16 @@ export const zhCN: Translations = {
   'update.openPage': '打开发布页',
   'update.androidHint': '下载会在浏览器里进行，安装时安卓会让你确认一次。',
   'update.failed': '检查更新失败',
+  'update.previewUnavailable': '浏览器预览无法检查更新；安装版会在启动时自动检查。',
   'update.lastChecked': '上次检查：{when}',
   'update.currentVersion': '当前版本 Aevistle {version}',
   'update.neverChecked': '尚未检查',
-  'update.onStart': '启动时检查更新',
-  'update.onStartHint': '只访问 GitHub。不会发送任何账号信息、邮件内容或使用数据。',
+  'update.onStart': '自动更新',
+  'update.onStartHint':
+    '启动时检查并自动下载新版本；安装前会询问你。关闭后不再自动检查，手动检查仍可用。只访问 GitHub，不会发送账号信息、邮件内容或使用数据。',
+  'update.autoDownloadHint': '正在后台下载；完成后在「设置 → 更新」里安装。',
+  'update.downloadedToast': 'Aevistle {version} 已下载',
+  'update.downloadedToastHint': '打开「设置 → 更新」即可安装；安装前会再问你一次。',
   'update.newVersionToast': 'Aevistle {version} 可以更新了',
   'update.unverifiedBanner': '这个版本没有发布校验和，下载内容无法被核实。',
   'update.installUnverifiedTitle': '要在未核实的情况下安装吗？',

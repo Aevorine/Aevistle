@@ -123,6 +123,13 @@ Grab the latest build from **[Releases](https://github.com/Aevorine/Aevistle/rel
 | Windows 10/11 (x64) | `Aevistle-<version>-win-x64-portable.exe` | Single file, no installation, runs from a USB stick |
 | Android 7.0+ | `Aevistle-<version>.apk` | Phones and tablets. Enable "install unknown apps" for your browser or file manager for this first install; later updates are offered inside the app. |
 
+**Updates are automatic by default.** At launch (and once a day while the window
+stays open) Aevistle asks GitHub for the latest release and, if there is one,
+downloads it in the background. It never installs or restarts on its own: the
+Install button in **Settings → Updates** asks first. Turn the switch off there
+to stop the automatic check and download; the manual **Check for updates**
+button still works.
+
 `<version>` is whatever the [latest release](https://github.com/Aevorine/Aevistle/releases/latest)
 page is showing — the badge at the top of this page reads it from the same
 place. Deliberately not written out here, so this table cannot go stale.

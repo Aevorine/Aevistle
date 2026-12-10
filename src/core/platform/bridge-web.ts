@@ -17,7 +17,7 @@ import type {
 } from './bridge'
 import type { AppState, Attachment, MailAccount, MessageDraft, SendResult } from '../types'
 import { newId } from '../types'
-import { fetchLatest } from './update'
+import { RELEASES_PAGE, type UpdateInfo } from './update'
 
 const STATE_KEY = 'aevistle.state.v1'
 // Demo credentials last only for this browser session, never in localStorage.
@@ -163,9 +163,24 @@ export function createWebBridge(): PlatformBridge {
 
     async openDataFolder() {},
 
-    // The check is a plain fetch, so it works in the preview too — and it is
-    // the one place the preview can tell someone where to get a real build.
-    checkForUpdate: () => fetchLatest(__APP_VERSION__, 'web'),
+    // Not a fetch, deliberately. `index.html` pins `connect-src 'self'`, and
+    // GitHub's API is not `self`: the request was refused before it left the
+    // renderer and the refusal landed in the console on every preview launch.
+    // Widening the policy for the preview would widen it for every Electron
+    // window too, which is a worse trade than an honest answer here. Desktop
+    // and Android check through their own shells, where the request is not
+    // subject to this document's CSP.
+    checkForUpdate: async (): Promise<UpdateInfo> => ({
+      current: __APP_VERSION__,
+      latest: __APP_VERSION__,
+      available: false,
+      pageUrl: RELEASES_PAGE,
+      checkedAt: Date.now(),
+      /* A stable code, not a sentence: the Settings card translates it. A raw
+         English line in the middle of a Chinese card is the kind of seam this
+         app otherwise does not have. */
+      error: 'BROWSER_PREVIEW',
+    }),
 
     async appInfo(): Promise<AppInfo> {
       return {
