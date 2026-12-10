@@ -503,16 +503,8 @@
   }
 }
 
-/* --- edges ----------------------------------------------------------------
- *
- * A thin, low-contrast scrollbar. The default Windows/Chromium bar is a 17px
- * light gutter that reads as a second panel beside a warm page; this keeps
- * the affordance and takes it out of the composition. Pointer-only, so the
- * phone and tablet scroll with their platform's own overlay bars.
- */
-@media (pointer: fine) {
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--border-strong) transparent;
-  }
-}
+/* No global scrollbar restyle here. Windows uses overlay scrollbars, so a
+   `scrollbar-width: thin` looks like pure polish; Linux (the CI runner) uses
+   classic bars that consume width, which changes the inbox list pane's
+   geometry and made `check:inbox-scale` report a blank separator band there
+   while Windows stayed green. The platform defaults are the honest choice. */
