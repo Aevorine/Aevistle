@@ -280,7 +280,7 @@ request runs the same `npm run check` you would run locally.
 
 ## Maintenance and automation
 
-Version 0.5.2 updates security-sensitive dependencies and repairs the calendar regression checks. Download signed Windows and Android artifacts from [Releases](https://github.com/Aevorine/Aevistle/releases/latest). Only the two newest published releases are retained.
+Version 0.5.3 adds automatic updates — on by default, with a switch in Settings → Updates; it checks and downloads in the background but still asks before installing. It also brings the warm-paper interface refresh, the desktop Home dashboard and Settings index rail, rebuilt screenshots, and a dependency audit clean at the high threshold. Download signed Windows and Android artifacts from [Releases](https://github.com/Aevorine/Aevistle/releases/latest). Only the two newest published releases are retained.
 
 - [User guide and troubleshooting](docs/wiki/Home.md)
 - [Maintenance roadmap](docs/ROADMAP.md)
