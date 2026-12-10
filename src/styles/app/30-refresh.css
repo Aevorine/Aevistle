@@ -401,7 +401,9 @@
   min-height: var(--ctl-md);
 }
 
-@media (max-width: 1100px) {
+/* 1199.98, not an invented 1100: the app's breakpoints are a closed set
+   (`check-breakpoints.mjs`) and a new one is a whole-app shape decision. */
+@media (max-width: 1199.98px) {
   .view--home-dash .view__inner {
     max-width: none;
   }
@@ -412,30 +414,17 @@
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   }
 }
-@media (max-width: 760px) {
-  .dashhero {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: var(--sp-4);
-  }
-  .dashstats {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .dashgrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 
 /* --- desktop Settings: an index rail beside the cards ---------------------
  *
- * Below 1100px the page keeps its existing single column and sticky jump bar.
+ * Below 1200px the page keeps its existing single column and sticky jump bar.
  * At a desktop width the jump bar's twenty chips become a left rail: the same
  * links, the same IntersectionObserver, read top-to-bottom instead of as two
  * wrapped lines above the content. Nothing in the markup moves — the nav is
  * already a grid child (`.view__inner--grid > .settingsnav`), so this is
  * placement and rhythm only.
  */
-@media (min-width: 1100px) {
+@media (min-width: 1200px) {
   .view--settings .view__inner--grid {
     grid-template-columns: 208px minmax(0, 1fr);
     column-gap: var(--sp-8);
