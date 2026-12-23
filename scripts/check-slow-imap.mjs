@@ -35,7 +35,7 @@
 
 import { build } from 'esbuild'
 import net from 'node:net'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 
@@ -46,6 +46,13 @@ const selftest = process.argv.includes('--selftest')
 const dir = join('node_modules', '.aevistle-check')
 await mkdir(dir, { recursive: true })
 const bundle = join(dir, 'imap-slow.cjs')
+const electronStub = join(dir, 'electron-stub-slow.cjs')
+await writeFile(
+  electronStub,
+  `exports.app = { getPath() { throw new Error('app.getPath reached in slow-imap test') } }\n` +
+    `exports.safeStorage = { isEncryptionAvailable: () => false }\n` +
+    `exports.nativeImage = { createFromBuffer() { throw new Error('nativeImage reached in slow-imap test') } }\n`,
+)
 
 let source = await readFile('electron/imap.ts', 'utf8')
 if (selftest) {
@@ -58,7 +65,8 @@ await build({
   format: 'cjs',
   platform: 'node',
   outfile: bundle,
-  external: ['electron', 'imapflow', 'mailparser', 'nodemailer'],
+  alias: { electron: resolve(electronStub) },
+  external: ['imapflow', 'mailparser', 'nodemailer'],
   logLevel: 'error',
 })
 const { syncInbox } = createRequire(import.meta.url)(resolve(bundle))
@@ -173,6 +181,8 @@ check(
 )
 
 server.close()
+await rm(bundle, { force: true })
+await rm(electronStub, { force: true })
 
 console.log('')
 

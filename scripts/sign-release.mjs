@@ -44,17 +44,14 @@ const NO_UPLOAD = process.argv.includes('--no-upload')
 
 const HOME_DIR = path.join(os.homedir(), '.aevistle')
 const PROPS = path.join(HOME_DIR, 'gpg.properties')
-const PUBLIC_KEY = path.join(HOME_DIR, 'aevistle-public-key.asc')
+const PUBLIC_KEY = path.join('release', 'aevistle-public-key.asc')
+const RELEASE_UID = 'Aevistle Release Signing <Aevorine@users.noreply.github.com>'
 const SUMS = path.join('release', 'SHA256SUMS.txt')
 const SIG = `${SUMS}.asc`
 
-const run = (cmd, args, opts = {}) =>
-  spawnSync(cmd, args, {
-    encoding: 'utf8',
-    shell: false,
-    maxBuffer: 16 * 1024 * 1024,
-    ...opts,
-  })
+const processOptions = { encoding: 'utf8', shell: false, maxBuffer: 16 * 1024 * 1024 }
+const github = (args) => spawnSync('gh', args, processOptions)
+const gpg = (args, input) => spawnSync(GPG, args, { ...processOptions, input })
 
 function die(message, hint) {
   console.error(`\n  ✗ ${message}`)
@@ -104,6 +101,31 @@ const homeArgs = GNUPGHOME ? ['--homedir', toGpgPath(GNUPGHOME, GPG)] : []
 
 if (!existsSync(SUMS)) die(`${SUMS} not found.`, 'Build the release first.')
 
+// Export a project-only identity, even if the signing key also has older UIDs.
+// Migration is explicit and adds an identity without replacing the signing key.
+function identities(result) {
+  if (result.status !== 0) die('Could not inspect release signing identities.')
+  return result.stdout.split(/\r?\n/).filter(line => line.startsWith('uid:'))
+    .map(line => line.split(':')[9])
+}
+const list = gpg([...homeArgs, '--batch', '--with-colons', '--list-keys', fingerprint])
+if (!identities(list).includes(RELEASE_UID)) {
+  if (!process.argv.includes('--add-release-uid') || !GNUPGHOME) {
+    die('The project signing identity is missing. Use --add-release-uid with the project keyring.')
+  }
+  const added = gpg([...homeArgs, '--batch', '--yes', '--pinentry-mode', 'loopback',
+    '--passphrase-fd', '0', '--quick-add-uid', fingerprint, RELEASE_UID], passphrase + '\n')
+  if (added.status !== 0) die('Could not add the release identity.')
+}
+const exported = gpg([...homeArgs, '--batch', '--armor', '--export-options', 'export-minimal',
+  '--export-filter', 'keep-uid=uid = ' + RELEASE_UID, '--export', fingerprint])
+if (exported.status !== 0 || !exported.stdout.startsWith('-----BEGIN PGP PUBLIC KEY BLOCK-----')) {
+  die('Could not export the project public key.')
+}
+const uids = identities(gpg([...homeArgs, '--batch', '--with-colons', '--show-keys'], exported.stdout))
+if (uids.length !== 1 || uids[0] !== RELEASE_UID) die('Unexpected release key identity.')
+writeFileSync(PUBLIC_KEY, exported.stdout)
+
 // --- sign -------------------------------------------------------------------
 
 console.log(`\n  Signing ${SUMS}`)
@@ -115,8 +137,7 @@ console.log(`  key ${fingerprint}`)
  * gpg runs — `wmic process` / any process explorer — and a passphrase is the
  * one string in this script that must not appear there. 2026-08-25 audit P2-1.
  */
-const signed = run(
-  GPG,
+const signed = gpg(
   [
     ...homeArgs,
     '--batch',
@@ -133,7 +154,7 @@ const signed = run(
     toGpgPath(SIG, GPG),
     toGpgPath(SUMS, GPG),
   ],
-  { input: `${passphrase}\n` },
+  `${passphrase}\n`,
 )
 if (signed.status !== 0) die('gpg refused to sign.', (signed.stderr || '').trim().split('\n').pop())
 
@@ -155,12 +176,12 @@ try {
   writeFileSync(path.join(scratch, 'common.conf'), '')
   const scratchArgs = ['--homedir', toGpgPath(scratch, GPG)]
 
-  const imported = run(GPG, [...scratchArgs, '--batch', '--import', toGpgPath(PUBLIC_KEY, GPG)])
+  const imported = gpg([...scratchArgs, '--batch', '--import', toGpgPath(PUBLIC_KEY, GPG)])
   if (imported.status !== 0) {
     die('Could not import the public key to verify against.', (imported.stderr || '').trim())
   }
 
-  var verified = run(GPG, [
+  var verified = gpg([
     ...scratchArgs,
     '--batch',
     '--verify',
@@ -218,7 +239,7 @@ if (NO_UPLOAD) {
 const assets = [SIG]
 if (existsSync(PUBLIC_KEY)) assets.push(PUBLIC_KEY)
 
-const uploaded = run('gh', ['release', 'upload', TAG, ...assets, '--clobber'])
+const uploaded = github(['release', 'upload', TAG, ...assets, '--clobber'])
 if (uploaded.status !== 0) {
   die('Could not upload to the release.', (uploaded.stderr || '').trim().split('\n').pop())
 }

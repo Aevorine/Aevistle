@@ -266,19 +266,22 @@ credential can replace the manifest and the installer together, but cannot
 produce a signature either key accepts, because neither private key is ever
 uploaded anywhere.
 
-A release with no `SHA256SUMS.txt.ed25519` yet (every release before this
-existed) is still installable on the checksum alone, exactly as a release
-with no `SHA256SUMS.txt` at all always has been. Anything past that point is
-refused outright, not just flagged: a signature that was published but does
-not verify, and — once the installer and the manifest have both already
-downloaded fine — a signature request that fails for any other reason, since
-a failure that selectively hits only that one request is not an ordinary
-outage. Maintainers: the key is created once with
+The desktop updater requires the exact asset name in the signed checksum
+manifest. A missing signature, a failed request or a digest mismatch stops the
+update. Before launching an installer or portable build, the main process
+checks the version and hashes the file again against the digest it verified
+during this session. After restarting the app, download the update again.
+
+Maintainers: the key is created once with
 `node scripts/setup-update-signing-key.mjs`; after that, `npm run release`
 signs and verifies it the same way it already does for the GPG signature.
 `npm run check:update-signing` is the backstop.
 
 ### The Android package
+
+Android requires a checksum entry for the exact release APK. Before requesting
+installation it checks the archive's package name, version and signing
+certificates against the installed app. Android still asks you to confirm.
 
 > **Signer changed at v0.1.19 (2026-08-06).** The original signing keystore
 > was lost — not compromised, just absent from every machine and backup this

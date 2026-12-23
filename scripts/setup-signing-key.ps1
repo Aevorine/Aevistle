@@ -41,7 +41,7 @@ $props    = Join-Path $homeDir 'gpg.properties'
 $name     = 'Aevistle Release Signing'
 # The GitHub noreply address on purpose: a GPG uid is published to everyone who
 # ever verifies a download, and the real address is a privacy red line here.
-$email    = '199806313+Fusheng201@users.noreply.github.com'
+$email    = 'Aevorine@users.noreply.github.com'
 
 New-Item -ItemType Directory -Force -Path $homeDir | Out-Null
 

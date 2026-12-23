@@ -13,31 +13,27 @@
  * keyring would pass on a machine that holds the secret key and tell nobody
  * anything.
  *
- * Being offline is reported and does not fail — the same three-way distinction
- * `audit-deps.mjs` makes, for the same reason: "could not check" must not read
- * as "checked and fine", and must not block work either.
- *
- * Exit code 1 only when a release is genuinely unsigned or the signature is bad.
+ * Pass a release tag to require verification of that exact release.
+ * Offline checks may be skipped only when no tag was requested.
  */
 
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { findGpg, toGpgPath, GPG_HINT } from './gpg-path.mjs'
 
 const REPO = 'Aevorine/Aevistle'
+// Release verification must never succeed on a skipped or unrelated release.
+const requested = process.argv[2]
+if (requested !== undefined && !/^v\d+\.\d+\.\d+$/.test(requested)) process.exit(2)
 
 /** The useful line of a gpg failure: the last one, not the banner above it. */
 const lastLine = (text) => (text ?? '').trim().split(/\r?\n/).pop() ?? ''
 
-const run = (cmd, args, opts = {}) =>
-  spawnSync(cmd, args, {
-    encoding: 'utf8',
-    shell: false,
-    maxBuffer: 16 * 1024 * 1024,
-    ...opts,
-  })
+const processOptions = { encoding: 'utf8', shell: false, maxBuffer: 16 * 1024 * 1024 }
+const github = (args) => spawnSync('gh', args, processOptions)
+const gpg = (args, input) => spawnSync(GPG, args, { ...processOptions, input })
 
 console.log('\n  Release signature')
 
@@ -45,7 +41,7 @@ console.log('\n  Release signature')
  * Resolved before anything else touches the network.
  *
  * It sat below the GitHub call in an earlier version, which hid a worse
- * mistake: the constant was never declared at all, so `run(GPG, …)` further
+ * mistake: the constant was never declared at all, so `gpg(…)` further
  * down was a ReferenceError waiting on the one code path that only runs once a
  * release *is* signed. It would have appeared the first time the feature
  * worked, which is the least useful moment for a defect to surface.
@@ -55,14 +51,14 @@ if (!GPG) {
   // Not a failure of the release — this machine simply cannot check it.
   console.log(`  ⚠ ${GPG_HINT}`)
   console.log('    The signature was NOT verified this run.\n')
-  process.exit(0)
+  process.exit(requested ? 1 : 0)
 }
 
-const latest = run('gh', ['release', 'view', '--repo', REPO, '--json', 'tagName,assets'])
+const latest = github(['release', 'view', ...(requested ? [requested] : []), '--repo', REPO, '--json', 'tagName,assets'])
 if (latest.status !== 0) {
   console.log('  ⚠ Could not reach GitHub. The release was NOT checked this run.')
   console.log(`    ${(latest.stderr || '').trim().split('\n').pop()}\n`)
-  process.exit(0)
+  process.exit(requested ? 1 : 0)
 }
 
 let release
@@ -70,11 +66,14 @@ try {
   release = JSON.parse(latest.stdout)
 } catch {
   console.log('  ⚠ Could not read the release listing. Not checked this run.\n')
-  process.exit(0)
+  process.exit(requested ? 1 : 0)
 }
 
 const names = new Set((release.assets ?? []).map((a) => a.name))
 const tag = release.tagName
+if (!/^v\d+\.\d+\.\d+$/.test(tag) || (requested && tag !== requested)) {
+  throw new Error('Unexpected release tag')
+}
 
 const missing = ['SHA256SUMS.txt', 'SHA256SUMS.txt.asc', 'aevistle-public-key.asc'].filter(
   (n) => !names.has(n),
@@ -90,10 +89,10 @@ if (missing.length > 0) {
 const dir = mkdtempSync(path.join(tmpdir(), 'aevistle-sig-'))
 try {
   for (const asset of ['SHA256SUMS.txt', 'SHA256SUMS.txt.asc', 'aevistle-public-key.asc']) {
-    const got = run('gh', ['release', 'download', tag, '--repo', REPO, '-p', asset, '-D', dir])
+    const got = github(['release', 'download', tag, '--repo', REPO, '-p', asset, '-D', dir])
     if (got.status !== 0) {
       console.log('  ⚠ Could not download the release assets. Not checked this run.\n')
-      process.exit(0)
+      process.exit(requested ? 1 : 0)
     }
   }
 
@@ -112,7 +111,7 @@ try {
   // Imported, not passed to `--keyring`: that option wants a binary keyring and
   // silently reads nothing from an armoured `.asc`, then reports "No public
   // key" — which is indistinguishable from a bad signature.
-  const imported = run(GPG, [
+  const imported = gpg([
     ...homeArgs,
     '--batch',
     '--import',
@@ -124,16 +123,18 @@ try {
     process.exit(1)
   }
 
-  const verified = run(GPG, [
+  const verified = gpg([
     ...homeArgs,
     '--batch',
+    '--status-fd', '1',
     '--verify',
     toGpgPath(path.join(dir, 'SHA256SUMS.txt.asc'), GPG),
     toGpgPath(path.join(dir, 'SHA256SUMS.txt'), GPG),
   ])
   const out = `${verified.stdout ?? ''}${verified.stderr ?? ''}`
 
-  if (!/Good signature/i.test(out)) {
+  const valid = /^\[GNUPG:\] VALIDSIG ([A-F0-9]{40}) (.+)$/im.exec(verified.stdout ?? '')
+  if (verified.status !== 0 || !valid) {
     console.log(`  ✗ ${tag}: the published signature does not verify.`)
     console.log(`    ${out.trim().split('\n').slice(-2).join(' / ')}\n`)
     process.exit(1)
@@ -141,13 +142,11 @@ try {
 
   // The docs have to name the key that actually signed it, or every reader who
   // follows the published instructions gets a failure.
-  const fpr = /([0-9A-F]{40})/i.exec(out.replace(/\s/g, ''))?.[1]
-  if (fpr && existsSync('SECURITY.md')) {
-    const security = readFileSync('SECURITY.md', 'utf8').replace(/\s/g, '')
-    if (security.includes('GPG') && !security.includes(fpr)) {
-      console.log(`  ✗ ${tag} is signed by ${fpr}, which SECURITY.md does not name.\n`)
-      process.exit(1)
-    }
+  const fpr = /[A-F0-9]{40}$/i.exec(valid[2])?.[0] ?? valid[1]
+  const documented = readFileSync('SECURITY.md', 'utf8')
+    .split('<!-- AEVISTLE_GPG_FINGERPRINT -->')[1]?.trim().slice(0, 40)
+  if (!documented || documented.toUpperCase() !== fpr.toUpperCase()) {
+    throw new Error('Release signer does not match SECURITY.md')
   }
 
   console.log(`  ✓ ${tag} is signed, and the published signature verifies`)

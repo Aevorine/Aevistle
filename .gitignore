@@ -152,3 +152,7 @@ temp/
 
 # Local agent state and audit reports
 .codex/
+/AGENTS.md
+*.bak
+*.bak-*
+/backups/

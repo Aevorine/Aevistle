@@ -2,21 +2,14 @@
  * Is the latest published release's `SHA256SUMS.txt` actually signed with
  * the update-signing key, and does the signature hold? — `npm run check:update-signing`.
  *
- * Missing is not failure: every release published before this feature
- * existed, and this feature's own release before `release:sign-update` has
- * ever run for it, legitimately has no `SHA256SUMS.txt.ed25519` yet — the
- * desktop updater already treats that as "installable, hash-only verified",
- * the same tolerance `check-signing.mjs` gives a release with no GPG
- * signature. What must never happen, and what this exists to catch, is a
- * signature that is *present* and *wrong* — a corrupted upload, or in the
- * threat model this feature exists for, a forged one.
+ * Missing and invalid signatures both fail.
  *
  * Verifies against the *embedded* public key (the same file
  * `electron/updater.ts` imports), not a local secret, because that is the
  * only thing a stranger — or the shipped app — can do.
  *
- * Being offline is reported and does not fail, matching audit-deps.mjs and
- * check-signing.mjs: "could not check" must not read as "checked and fine".
+ * Pass a release tag to require verification of that exact release.
+ * Offline checks may be skipped only when no tag was requested.
  */
 
 import { spawnSync } from 'node:child_process'
@@ -28,16 +21,19 @@ import { pathToFileURL, fileURLToPath } from 'node:url'
 import { createPublicKey, verify } from 'node:crypto'
 
 const REPO = 'Aevorine/Aevistle'
+// Release verification must never succeed on a skipped or unrelated release.
+const requested = process.argv[2]
+if (requested !== undefined && !/^v\d+\.\d+\.\d+$/.test(requested)) process.exit(2)
 
-const run = (cmd, args) =>
-  spawnSync(cmd, args, { encoding: 'utf8', shell: false, maxBuffer: 16 * 1024 * 1024 })
+const processOptions = { encoding: 'utf8', shell: false, maxBuffer: 16 * 1024 * 1024 }
+const github = (args) => spawnSync('gh', args, processOptions)
 
 console.log('\n  Update-manifest signature (Ed25519)')
 
-const latest = run('gh', ['release', 'view', '--repo', REPO, '--json', 'tagName,assets'])
+const latest = github(['release', 'view', ...(requested ? [requested] : []), '--repo', REPO, '--json', 'tagName,assets'])
 if (latest.status !== 0) {
   console.log('  ⚠ Could not reach GitHub. Not checked this run.\n')
-  process.exit(0)
+  process.exit(requested ? 1 : 0)
 }
 
 let release
@@ -45,11 +41,14 @@ try {
   release = JSON.parse(latest.stdout)
 } catch {
   console.log('  ⚠ Could not read the release listing. Not checked this run.\n')
-  process.exit(0)
+  process.exit(requested ? 1 : 0)
 }
 
 const names = new Set((release.assets ?? []).map((a) => a.name))
 const tag = release.tagName
+if (!/^v\d+\.\d+\.\d+$/.test(tag) || (requested && tag !== requested)) {
+  throw new Error('Unexpected release tag')
+}
 
 if (!names.has('SHA256SUMS.txt.ed25519')) {
   // Hard since 2026-08-25 (audit P1-1): the in-app updater now refuses to
@@ -68,10 +67,10 @@ if (!names.has('SHA256SUMS.txt')) {
 const dir = mkdtempSync(path.join(tmpdir(), 'aevistle-updsig-'))
 try {
   for (const asset of ['SHA256SUMS.txt', 'SHA256SUMS.txt.ed25519']) {
-    const got = run('gh', ['release', 'download', tag, '--repo', REPO, '-p', asset, '-D', dir])
+    const got = github(['release', 'download', tag, '--repo', REPO, '-p', asset, '-D', dir])
     if (got.status !== 0) {
       console.log('  ⚠ Could not download the release assets. Not checked this run.\n')
-      process.exit(0)
+      process.exit(requested ? 1 : 0)
     }
   }
 

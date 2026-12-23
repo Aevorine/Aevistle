@@ -451,21 +451,8 @@ export interface DownloadProgress {
   /** Where the finished file landed. */
   path?: string
   error?: string
-  /**
-   * Set once `done`. `false` means the release published no checksum for
-   * this file (installable, but the UI must say so and ask before
-   * proceeding) — not to be confused with a hash *mismatch*, which is a
-   * hard failure that throws before a result ever reaches this shape.
-   */
+  /** Native downloads reject missing or mismatched checksums before completion. */
   checksumVerified?: boolean
-  /**
-   * Set once `done`, desktop only. `false` covers two different things the
-   * same way: the release hasn't published a manifest signature yet
-   * (expected for a while after this field was added), or fetching it
-   * failed — neither blocks install, both mean this download's authenticity
-   * rests on the checksum alone. A signature that was published but did not
-   * verify is never surfaced here: `downloadUpdate` throws before a result
-   * reaches this shape, the same as a checksum mismatch does.
-   */
+  /** Desktop additionally requires a valid signature on the checksum manifest. */
   signatureVerified?: boolean
 }

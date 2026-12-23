@@ -188,9 +188,9 @@ function seedSource({ messageCount, fetchMs, bigBodyBytes }) {
     /* A day and a half apart, not ten minutes.
      *
      * Ten minutes fit twelve messages inside two hours, so every row landed in
-     * the "Today" group and `dayLabel`'s other three branches were never
-     * reached by any probe in this repository. One of them — `weekday`, which a
-     * real mailbox hits within 48 hours — threw out of `Intl` and took the
+     * the "Today" group and 'dayLabel's other three branches were never
+     * reached by any probe in this repository. One of them — 'weekday', which a
+     * real mailbox hits within 48 hours — threw out of 'Intl' and took the
      * whole inbox screen down with it for four releases, with this gate green
      * the entire time. The spread costs nothing here and puts today, yesterday,
      * a weekday and a plain date on the screen every run. */

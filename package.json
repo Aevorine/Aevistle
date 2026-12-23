@@ -1,6 +1,6 @@
 {
   "name": "aevistle",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "private": true,
   "description": "Schedule email to send later on Windows and Android: one-off reminders or recurring email — daily, weekly, monthly, cron — with attachments, sent while the app is closed. A working calendar keeps sends off public holidays.",
   "keywords": [
@@ -38,12 +38,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build:web": "vite build",
+    "build:web": "node node_modules/vite/bin/vite.js build",
     "build:electron": "node scripts/build-electron.mjs",
     "build": "npm run build:web && npm run build:electron",
     "start": "npm run build && electron .",
-    "dist:win": "npm run build && electron-builder --win --publish never",
-    "cap:sync": "npm run build:web && cap sync android",
+    "dist:win": "npm run build && node node_modules/electron-builder/cli.js --win --publish never",
+    "cap:sync": "npm run build:web && node node_modules/@capacitor/cli/bin/capacitor sync android",
     "build:android": "npm run cap:sync && node scripts/build-android.mjs",
     "typecheck": "tsc --noEmit",
     "audit:self": "node scripts/audit.mjs",
@@ -149,7 +149,7 @@
     "imapflow": "^2.1.2",
     "jsqr": "^1.4.0",
     "katex": "^0.19.0",
-    "mailparser": "^3.9.31",
+    "mailparser": "^3.15.9",
     "nodemailer": "^10.0.12",
     "sanitize-html": "^2.17.7"
   },
@@ -173,9 +173,13 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "typescript": "^7.0.2",
-    "vite": "^8.3.1"
+    "vite": "^8.3.7"
   },
   "overrides": {
+    "domutils": "^4.1.2",
+    "minimatch@>=7": "^11.0.22",
+    "plist": "^5.0.1",
+    "semver@>=7": "^7.8.6",
     "tar": "^8.1.7",
     "uuid": "^14.0.1",
     "nanoid": "^3.3.17",

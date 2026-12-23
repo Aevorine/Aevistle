@@ -2785,25 +2785,27 @@ public class AevistleNativePlugin extends Plugin {
             call.reject("path is required");
             return;
         }
-        try {
-            UpdateInstaller.install(getContext(), path);
-            call.resolve();
-        } catch (IllegalStateException e) {
-            // The one failure with a route out of it. Android 8+ makes
-            // "install from this app" a settings toggle with no dialog to
-            // request, so the honest move is to open the exact screen that
-            // grants it rather than reject with a message the user cannot act
-            // on. The rejection code is what `bridge-android.ts` matches on.
+        io.execute(() -> {
             try {
-                getContext().startActivity(UpdateInstaller.unknownSourcesIntent(getContext()));
-            } catch (Exception ignored) {
-                // An OEM build without that settings screen. Nothing further to
-                // try; the rejection below still explains what is missing.
+                UpdateInstaller.install(getContext(), path);
+                call.resolve();
+            } catch (IllegalStateException e) {
+                // The one failure with a route out of it. Android 8+ makes
+                // "install from this app" a settings toggle with no dialog to
+                // request, so the honest move is to open the exact screen that
+                // grants it rather than reject with a message the user cannot act
+                // on. The rejection code is what `bridge-android.ts` matches on.
+                try {
+                    getContext().startActivity(UpdateInstaller.unknownSourcesIntent(getContext()));
+                } catch (Exception ignored) {
+                    // An OEM build without that settings screen. Nothing further to
+                    // try; the rejection below still explains what is missing.
+                }
+                call.reject("unknown-sources");
+            } catch (Exception e) {
+                call.reject(e.getMessage() == null ? e.toString() : e.getMessage(), e);
             }
-            call.reject("unknown-sources");
-        } catch (Exception e) {
-            call.reject(e.getMessage() == null ? e.toString() : e.getMessage(), e);
-        }
+        });
     }
 
     // -----------------------------------------------------------------------

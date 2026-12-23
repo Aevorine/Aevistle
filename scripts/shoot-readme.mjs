@@ -284,7 +284,9 @@ async function shoot(cdp, file) {
 
 function run(cmd, args) {
   return new Promise((resolve) => {
-    const p = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] })
+    const opts = { stdio: ['ignore', 'pipe', 'pipe'], shell: false }
+    if (cmd !== 'pwsh' && cmd !== 'subst.exe') throw new Error('Unsupported screenshot tool')
+    const p = cmd === 'pwsh' ? spawn('pwsh', args, opts) : spawn('subst.exe', args, opts)
     let stdout = ''
     let stderr = ''
     p.stdout.on('data', (d) => (stdout += d))

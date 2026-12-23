@@ -14,22 +14,16 @@
  *   - keep the partial file. A half-downloaded installer that still runs is
  *     worse than no installer.
  *
- * A fourth thing worth spelling out, because the earlier version of this file
- * got it wrong: a release that ships with *no* SHA256SUMS at all (human error
- * during publishing) is still installable — the UI just has to say so and ask
- * before proceeding, rather than silently skipping the check. But a checksum
- * file that cannot be *fetched* at all, when the multi-hundred-MB installer
- * right next to it just downloaded fine, is not the same situation — that
- * selective failure is refused outright rather than downgraded to a warning.
+ * Only files explicitly listed in the signed manifest can reach installation.
  */
 
-import { createHash, createPublicKey, verify as verifySignature } from 'node:crypto'
+import { randomUUID, createHash, createPublicKey, verify as verifySignature } from 'node:crypto'
 import { createReadStream, createWriteStream, promises as fs } from 'node:fs'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import path from 'node:path'
 import type { ReadableStream as WebReadableStream } from 'node:stream/web'
-import type { UpdateAsset, DownloadProgress } from '../src/core/platform/update'
+import { isNewer, type UpdateAsset, type DownloadProgress } from '../src/core/platform/update'
 import { UPDATE_SIGNING_PUBLIC_KEY_SPKI_BASE64 } from './updateSigningKey'
 
 const UPDATE_SIGNING_PUBLIC_KEY = createPublicKey({
@@ -73,13 +67,28 @@ function assertTrustedUrl(url: string): URL {
   const isRedirectTarget =
     host === 'objects.githubusercontent.com' || host.endsWith('.githubusercontent.com')
   const isRepoHost = host === 'github.com' || host === 'api.github.com'
-  if (parsed.protocol !== 'https:' || !(isRepoHost || isRedirectTarget)) {
+  if (parsed.protocol !== 'https:' || parsed.port || parsed.username || parsed.password || !(isRepoHost || isRedirectTarget)) {
     throw new Error(`Refusing to download from ${parsed.host}`)
   }
   if (isRepoHost && !parsed.pathname.startsWith(REPO_PATH)) {
     throw new Error(`Refusing to download from outside ${REPO_PATH}: ${parsed.pathname}`)
   }
   return parsed
+}
+
+// Check every destination before contacting it, including whole-file fallback,
+// range retries and both metadata files.
+async function fetchTrusted(url: string, options: RequestInit = {}): Promise<Response> {
+  let target = assertTrustedUrl(url)
+  for (let hop = 0; hop <= 5; hop++) {
+    const response = await fetch(target, { ...options, redirect: 'manual' })
+    if (![301, 302, 303, 307, 308].includes(response.status)) return response
+    await response.body?.cancel()
+    const next = response.headers.get('location')
+    if (!next) throw new Error('Invalid update redirect')
+    target = assertTrustedUrl(new URL(next, target).href)
+  }
+  throw new Error('Too many update redirects')
 }
 
 type ManifestFetch = { status: 'reached'; text: string } | { status: 'unreachable' }
@@ -94,7 +103,7 @@ type ManifestFetch = { status: 'reached'; text: string } | { status: 'unreachabl
 async function fetchManifestText(): Promise<ManifestFetch> {
   for (const url of SUMS_URLS) {
     try {
-      const response = await fetch(url, { redirect: 'follow' })
+      const response = await fetchTrusted(url, { signal: AbortSignal.timeout(20000) })
       if (!response.ok) continue
       return { status: 'reached', text: await response.text() }
     } catch {
@@ -114,7 +123,7 @@ async function fetchManifestText(): Promise<ManifestFetch> {
 function findManifestHash(manifestText: string, fileName: string): string | null {
   for (const line of manifestText.split(/\r?\n/)) {
     const match = line.trim().match(/^([a-fA-F0-9]{64})\s+\*?(.+)$/)
-    if (match && path.basename(match[2].trim()) === fileName) return match[1].toLowerCase()
+    if (match && match[2].trim() === fileName) return match[1].toLowerCase()
   }
   return null
 }
@@ -155,7 +164,7 @@ type SignatureCheck =
 async function verifyManifestSignature(manifestText: string): Promise<SignatureCheck> {
   let response: Response
   try {
-    response = await fetch(SIG_URL, { redirect: 'follow' })
+    response = await fetchTrusted(SIG_URL, { signal: AbortSignal.timeout(20000) })
   } catch {
     return { status: 'unreachable' }
   }
@@ -237,8 +246,7 @@ async function fetchSegment(
 
   for (;;) {
     try {
-      const response = await fetch(url, {
-        redirect: 'follow',
+      const response = await fetchTrusted(url, {
         signal,
         headers: { Range: `bytes=${position}-${endInclusive}` },
       })
@@ -329,7 +337,7 @@ async function writePart(
     const source = Readable.fromWeb(response.body as unknown as WebReadableStream<Uint8Array>)
     source.on('data', (chunk: Buffer) => report(chunk.length))
     try {
-      await pipeline(source, createWriteStream(partPath))
+      await pipeline(source, createWriteStream(partPath, { flags: 'wx' }))
     } catch (e) {
       await fs.rm(partPath, { force: true })
       throw e
@@ -338,13 +346,12 @@ async function writePart(
   }
 
   if (!allowSegments || (asset.sizeBytes || 0) < DOWNLOAD_SEGMENTS * MIN_SEGMENT_BYTES) {
-    const response = await fetch(url, { redirect: 'follow', signal })
+    const response = await fetchTrusted(url, { signal })
     if (!response.ok) throw new Error(`Download failed: HTTP ${response.status}`)
     return streamWhole(response)
   }
 
-  const probe = await fetch(url, {
-    redirect: 'follow',
+  const probe = await fetchTrusted(url, {
     signal,
     headers: { Range: 'bytes=0-0' },
   })
@@ -391,7 +398,7 @@ async function writePart(
   const relay = () => controller.abort()
   signal?.addEventListener('abort', relay, { once: true })
 
-  const handle = await fs.open(partPath, 'w+')
+  const handle = await fs.open(partPath, 'wx+')
   let failure: unknown = null
   try {
     const settled = await Promise.allSettled(
@@ -453,6 +460,20 @@ async function hashFile(filePath: string): Promise<string> {
   return hash.digest('hex')
 }
 
+const WINDOWS_ASSET = /^Aevistle-(\d+\.\d+\.\d+)-win-x64-(?:setup|portable)\.exe$/
+const verifiedDownloads = new Map<string, string>()
+
+// A path from the renderer is never proof of a successful download. Keep the
+// signed digest in the main process and re-read the bytes on explicit install.
+export async function verifyInstaller(file: string, current: string): Promise<void> {
+  const version = WINDOWS_ASSET.exec(path.basename(file))?.[1]
+  const digest = verifiedDownloads.get(file)
+  if (!version || !isNewer(version, current) || !digest || !(await fs.lstat(file)).isFile() ||
+      await hashFile(file) !== digest) {
+    throw new Error('Update is unverified, outdated or changed. Download it again.')
+  }
+}
+
 /**
  * Stream the asset to disk, reporting progress.
  *
@@ -466,10 +487,14 @@ export async function downloadUpdate(
   signal?: AbortSignal,
 ): Promise<DownloadProgress> {
   const url = assertTrustedUrl(asset.url)
-  // basename() so a crafted asset name cannot escape the download directory.
-  const safeName = path.basename(asset.name).replace(/[^A-Za-z0-9._-]/g, '_')
-  const finalPath = path.join(targetDir, safeName)
-  const partPath = `${finalPath}.part`
+  const safeName = asset.name
+  const version = WINDOWS_ASSET.exec(safeName)?.[1]
+  if (!version || url.hostname !== 'github.com' ||
+      url.pathname !== REPO_PATH + 'releases/download/v' + version + '/' + safeName) {
+    throw new Error('Invalid Windows update asset')
+  }
+  const finalPath = path.resolve(targetDir, safeName)
+  const partPath = finalPath + '.' + randomUUID() + '.part'
 
   await fs.mkdir(targetDir, { recursive: true })
 
@@ -484,6 +509,10 @@ export async function downloadUpdate(
     )
   }
   const expectedHash = findManifestHash(manifest.text, safeName)
+  if (!expectedHash) {
+    await fs.rm(partPath, { force: true })
+    throw new Error('Update missing from the checksum manifest')
+  }
 
   /*
    * A published hash that does not match, on a file assembled from four
@@ -498,12 +527,12 @@ export async function downloadUpdate(
    * mismatch throws — the verification has not been softened, only given one
    * chance to rule out the mechanism this change introduced.
    */
-  if (expectedHash !== null && expectedHash !== digest && part.segmented) {
+  if (expectedHash !== digest && part.segmented) {
     part = await writePart(url.toString(), asset, partPath, onProgress, signal, false)
     digest = await hashFile(partPath)
   }
 
-  if (expectedHash !== null && expectedHash !== digest) {
+  if (expectedHash !== digest) {
     await fs.rm(partPath, { force: true })
     throw new Error('The downloaded file did not match the published checksum')
   }
@@ -550,15 +579,14 @@ export async function downloadUpdate(
 
   await fs.rm(finalPath, { force: true })
   await fs.rename(partPath, finalPath)
+  verifiedDownloads.set(finalPath, expectedHash)
 
   const result: DownloadProgress = {
     receivedBytes,
     totalBytes: totalBytes || receivedBytes,
     done: true,
     path: finalPath,
-    // `expectedHash === null` means this release simply did not publish a
-    // checksum for this file, which is installable but unverified.
-    checksumVerified: expectedHash !== null,
+    checksumVerified: true,
     // Only `verified` reaches here — `invalid`, `unreachable` and `missing`
     // all throw above, so a download that completes is a download that was
     // signed by the key baked into this build.

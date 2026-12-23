@@ -21,7 +21,7 @@
 
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createPrivateKey, createPublicKey, sign, verify } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
+import { build } from 'esbuild'
 import os, { tmpdir } from 'node:os'
 import path from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
@@ -60,18 +60,13 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const out = mkdtempSync(path.join(tmpdir(), 'aevistle-updkey-'))
 let UPDATE_SIGNING_PUBLIC_KEY_SPKI_BASE64
 try {
-  execFileSync(
-    'npx',
-    [
-      'esbuild',
-      `"${path.join(root, 'electron/updateSigningKey.ts')}"`,
-      '--bundle',
-      '--format=esm',
-      `--outfile="${path.join(out, 'key.mjs')}"`,
-      '--log-level=warning',
-    ],
-    { stdio: ['ignore', 'ignore', 'inherit'], shell: true },
-  )
+  await build({
+    entryPoints: [path.join(root, 'electron/updateSigningKey.ts')],
+    bundle: true,
+    format: 'esm',
+    outfile: path.join(out, 'key.mjs'),
+    logLevel: 'warning',
+  })
   ;({ UPDATE_SIGNING_PUBLIC_KEY_SPKI_BASE64 } = await import(pathToFileURL(path.join(out, 'key.mjs')).href))
 } finally {
   rmSync(out, { recursive: true, force: true })

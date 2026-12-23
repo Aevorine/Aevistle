@@ -51,7 +51,8 @@ const fail = (why, hint) => {
 
 /** Run a child step, streaming its output, and stop the release if it fails. */
 function must(cmd, args, why) {
-  const r = spawnSync(cmd, args, { stdio: 'inherit', shell: false })
+  const opts = { stdio: 'inherit', shell: false }
+  const r = cmd === 'gh' ? spawnSync('gh', args, opts) : spawnSync(process.execPath, args, opts)
   if (r.status !== 0) fail(why)
 }
 
@@ -63,6 +64,9 @@ const ARTIFACTS = [
 
 if (JSON.parse(readFileSync('package.json', 'utf8')).version !== VERSION) {
   fail('Release tag does not match package.json.')
+}
+if (JSON.parse(readFileSync('integrations/package.json', 'utf8')).version !== VERSION) {
+  fail('Control package version does not match the release tag.')
 }
 const revisionResult = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', shell: false })
 const revision = revisionResult.stdout?.trim()
@@ -189,8 +193,9 @@ const assets = [
   path.join('release', 'SHA256SUMS.txt'),
   path.join('release', 'SHA256SUMS.txt.asc'),
   path.join('release', 'SHA256SUMS.txt.ed25519'),
-  path.join(process.env.USERPROFILE ?? process.env.HOME ?? '', '.aevistle', 'aevistle-public-key.asc'),
-].filter((p) => existsSync(p))
+  path.join('release', 'aevistle-public-key.asc'),
+]
+if (assets.some(file => !existsSync(file))) fail('Missing release assets.')
 
 const exists = spawnSync('gh', ['release', 'view', TAG], {
   encoding: 'utf8',
@@ -222,8 +227,8 @@ try {
     if (got.status !== 0) fail(`Could not download ${name} back.`)
   }
   must('node', ['scripts/release-hashes.mjs', '--verify', dir], 'Published artifacts do not match.')
-  must('node', ['scripts/check-signing.mjs'], 'The published signature does not verify.')
-  must('node', ['scripts/check-update-signing.mjs'], 'The published update signature does not verify.')
+  must('node', ['scripts/check-signing.mjs', TAG], 'The published signature does not verify.')
+  must('node', ['scripts/check-update-signing.mjs', TAG], 'The published update signature does not verify.')
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }

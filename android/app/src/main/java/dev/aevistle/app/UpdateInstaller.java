@@ -2,6 +2,9 @@ package dev.aevistle.app;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -20,6 +23,7 @@ import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Callable;
@@ -150,12 +154,7 @@ final class UpdateInstaller {
         final String path;
         final long receivedBytes;
         final long totalBytes;
-        /**
-         * True only when a published checksum was found *and* matched. False
-         * means the release published no line for this file, which is
-         * installable but unverified — the UI says so and asks. A checksum file
-         * that could not be fetched at all throws instead; see {@link #download}.
-         */
+        /** A missing or mismatched checksum aborts the download. */
         final boolean checksumVerified;
 
         Downloaded(String path, long receivedBytes, long totalBytes, boolean checksumVerified) {
@@ -323,7 +322,6 @@ final class UpdateInstaller {
                     if (!hash.matches("[0-9a-f]{64}")) continue;
                     String named = trimmed.substring(gap).trim();
                     if (named.startsWith("*")) named = named.substring(1);
-                    named = new File(named).getName();
                     if (named.equals(fileName)) return new Checksum(CHECKSUM_MATCHED, hash);
                 }
             } catch (Exception ignored) {
@@ -709,12 +707,18 @@ final class UpdateInstaller {
      * especially bad mistake to make with something the user is about to be
      * asked to install.
      */
-    static Downloaded download(Context context, String assetUrl, String assetName,
+    static synchronized Downloaded download(Context context, String assetUrl, String assetName,
                                long declaredSize, ProgressCallback onProgress) throws Exception {
-        // Reduced to a bare name and scrubbed, so a crafted asset name cannot
-        // escape the directory or arrive with separators in it.
-        String safeName = new File(assetName).getName().replaceAll("[^A-Za-z0-9._-]", "_");
-        if (safeName.isEmpty()) safeName = "update.apk";
+        if (!assetName.matches("Aevistle-\\d+\\.\\d+\\.\\d+\\.apk")) {
+            throw new SecurityException("Invalid Android update name");
+        }
+        String safeName = assetName;
+        String version = safeName.substring("Aevistle-".length(), safeName.length() - 4);
+        URL source = assertTrusted(assetUrl);
+        if (!"github.com".equalsIgnoreCase(source.getHost())
+                || !(REPO_PATH + "releases/download/v" + version + "/" + safeName).equals(source.getPath())) {
+            throw new SecurityException("Invalid Android update URL");
+        }
 
         File dir = updatesDir(context);
         if (!dir.isDirectory() && !dir.mkdirs()) {
@@ -738,13 +742,15 @@ final class UpdateInstaller {
         String hex = hashFile(partFile);
 
         Checksum checksum = lookupChecksum(safeName);
-        if (checksum.status == CHECKSUM_UNREACHABLE) {
+        if (checksum.status != CHECKSUM_MATCHED) {
             // Not downgraded to a warning. The APK right next to it just
             // downloaded fine, so "the sums file alone is unreachable" is a
             // selective failure, not an offline phone.
             // noinspection ResultOfMethodCallIgnored
             partFile.delete();
-            throw new Exception("Could not verify the download: the checksum file could not be fetched");
+            throw new Exception(checksum.status == CHECKSUM_UNREACHABLE
+                    ? "Could not fetch the update checksum"
+                    : "Update missing from the checksum manifest");
         }
 
         /*
@@ -762,13 +768,13 @@ final class UpdateInstaller {
          * verification has not been softened, only given one chance to rule out
          * the mechanism this change introduced.
          */
-        if (checksum.status == CHECKSUM_MATCHED && !checksum.hash.contentEquals(hex)
+        if (!checksum.hash.contentEquals(hex)
                 && fetched.segmented) {
             fetched = writePart(assetUrl, declaredSize, partFile, onProgress, false);
             hex = hashFile(partFile);
         }
 
-        if (checksum.status == CHECKSUM_MATCHED && !checksum.hash.contentEquals(hex)) {
+        if (!checksum.hash.contentEquals(hex)) {
             // noinspection ResultOfMethodCallIgnored
             partFile.delete();
             throw new Exception("The downloaded file did not match the published checksum");
@@ -788,7 +794,7 @@ final class UpdateInstaller {
         onProgress.onProgress(receivedBytes, totalBytes > 0 ? totalBytes : receivedBytes);
         return new Downloaded(finalFile.getAbsolutePath(), receivedBytes,
                 totalBytes > 0 ? totalBytes : receivedBytes,
-                checksum.status == CHECKSUM_MATCHED);
+                true);
     }
 
     // -----------------------------------------------------------------------
@@ -815,6 +821,34 @@ final class UpdateInstaller {
         return intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
+    @SuppressWarnings("deprecation")
+    private static Signature[] signers(PackageInfo info) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return info.signatures;
+        return info.signingInfo == null ? null : info.signingInfo.getApkContentsSigners();
+    }
+
+    // Check the actual archive just before granting the installer access.
+    // A matching filename or a valid checksum for another app is insufficient.
+    @SuppressWarnings("deprecation")
+    private static void verifyArchive(Context context, File file) throws Exception {
+        PackageManager pm = context.getPackageManager();
+        boolean modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
+        int flags = modern ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+        PackageInfo installed = pm.getPackageInfo(context.getPackageName(), flags);
+        PackageInfo update = pm.getPackageArchiveInfo(file.getPath(), flags);
+        if (update == null || !context.getPackageName().equals(update.packageName)
+                || !file.getName().equals("Aevistle-" + update.versionName + ".apk")) {
+            throw new SecurityException("Invalid update package");
+        }
+        Signature[] current = signers(installed);
+        if (current == null || current.length == 0 || !Arrays.equals(current, signers(update))) {
+            throw new SecurityException("The APK signer does not match this installation");
+        }
+        boolean newer = modern ? update.getLongVersionCode() > installed.getLongVersionCode()
+                               : update.versionCode > installed.versionCode;
+        if (!newer) throw new SecurityException("The APK is not a newer version");
+    }
+
     /**
      * Hand a downloaded APK to the system package installer.
      *
@@ -824,12 +858,13 @@ final class UpdateInstaller {
      * The caller is the WebView, so "the path came from our own code" is an
      * assumption rather than a fact.
      */
-    static void install(Context context, String path) throws Exception {
+    static synchronized void install(Context context, String path) throws Exception {
         File file = new File(path).getCanonicalFile();
         File root = updatesDir(context).getCanonicalFile();
-        if (!file.getPath().startsWith(root.getPath() + File.separator) || !file.isFile()) {
+        if (!root.equals(file.getParentFile()) || !file.isFile()) {
             throw new SecurityException("That file is not an update this app downloaded");
         }
+        verifyArchive(context, file);
         if (!canInstall(context)) {
             throw new IllegalStateException("unknown-sources");
         }

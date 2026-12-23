@@ -37,7 +37,7 @@ export function findGpg() {
   // PATH first — if the user has arranged for it, that is the one they mean.
   const probe = spawnSync('gpg', ['--version'], {
     encoding: 'utf8',
-    shell: process.platform === 'win32',
+    shell: false,
   })
   if (probe.status === 0) {
     /*
@@ -49,7 +49,7 @@ export function findGpg() {
      * Git Bash, where the gpg on PATH is precisely the one that needs it.
      */
     if (process.platform !== 'win32') return 'gpg'
-    const where = spawnSync('where', ['gpg'], { encoding: 'utf8', shell: true })
+    const where = spawnSync('where', ['gpg'], { encoding: 'utf8', shell: false })
     const first = (where.stdout ?? '').split(/\r?\n/).find((l) => l.trim().length > 0)
     return first?.trim() || 'gpg'
   }
@@ -61,7 +61,7 @@ export function findGpg() {
   // Last resort on Windows: ask where git is, and look beside it. Covers an
   // install in a directory nobody would guess.
   if (process.platform === 'win32') {
-    const git = spawnSync('git', ['--exec-path'], { encoding: 'utf8', shell: true })
+    const git = spawnSync('git', ['--exec-path'], { encoding: 'utf8', shell: false })
     if (git.status === 0) {
       const guess = path.join(git.stdout.trim(), '..', '..', '..', 'usr', 'bin', 'gpg.exe')
       if (existsSync(guess)) return path.normalize(guess)

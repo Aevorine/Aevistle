@@ -29,7 +29,7 @@ HOME_DIR="$HOME/.aevistle"
 GNUPG_DIR="$HOME_DIR/gnupg"
 PROPS="$HOME_DIR/gpg.properties"
 NAME="Aevistle Release Signing"
-EMAIL="199806313+Fusheng201@users.noreply.github.com"
+EMAIL="Aevorine@users.noreply.github.com"
 
 mkdir -p "$HOME_DIR"
 

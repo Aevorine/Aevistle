@@ -33,7 +33,7 @@
 
 import { build } from 'esbuild'
 import net from 'node:net'
-import { mkdir, rm } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 
@@ -48,13 +48,21 @@ import { createRequire } from 'node:module'
 const dir = join('node_modules', '.aevistle-check')
 await mkdir(dir, { recursive: true })
 const bundle = join(dir, 'imap.cjs')
+const electronStub = join(dir, 'electron-stub.cjs')
+await writeFile(
+  electronStub,
+  `exports.app = { getPath() { throw new Error('app.getPath reached in socket-drop test') } }\n` +
+    `exports.safeStorage = { isEncryptionAvailable: () => false }\n` +
+    `exports.nativeImage = { createFromBuffer() { throw new Error('nativeImage reached in socket-drop test') } }\n`,
+)
 await build({
   entryPoints: ['electron/imap.ts'],
   bundle: true,
   format: 'cjs',
   platform: 'node',
   outfile: bundle,
-  external: ['electron', 'imapflow', 'mailparser', 'nodemailer'],
+  alias: { electron: resolve(electronStub) },
+  external: ['imapflow', 'mailparser', 'nodemailer'],
   logLevel: 'error',
 })
 const { buildClient } = createRequire(import.meta.url)(resolve(bundle))
@@ -157,6 +165,7 @@ try {
 }
 await new Promise((done) => server.close(done))
 await rm(bundle, { force: true })
+await rm(electronStub, { force: true })
 
 console.log(`\n  ${failed === 0 ? 'All clear.' : `${failed} failed.`}\n`)
 process.exit(failed === 0 ? 0 : 1)

@@ -18,7 +18,7 @@ import {
   app,
   BrowserWindow,
   dialog,
-  ipcMain,
+  ipcMain as electronIpc,
   Menu,
   Notification,
   nativeImage,
@@ -29,6 +29,7 @@ import {
   Tray,
 } from 'electron'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { promises as fs, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { IPC, type BadgeCounts, type DesktopPrefs, type TrayCommand } from '../src/core/platform/ipc-contract'
 import {
@@ -74,7 +75,7 @@ import {
   sendMail,
   testConnection,
 } from './mailer'
-import { downloadUpdate } from './updater'
+import { downloadUpdate, verifyInstaller } from './updater'
 import { isInside } from './fsUtil'
 import { Scheduler } from './scheduler'
 import { ControlServer } from './controlServer'
@@ -158,7 +159,24 @@ import { DEFAULT_WORK_CALENDAR, type WorkCalendar } from '../src/core/schedule/w
 
 // Bundled to CommonJS by scripts/build-electron.mjs, so __dirname is real.
 const DIRNAME = __dirname
-const DEV_SERVER = process.env.VITE_DEV_SERVER_URL
+const INDEX_FILE = path.join(DIRNAME, '..', 'dist', 'index.html')
+const DEV_SERVER = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL
+const ENTRY = DEV_SERVER ? new URL(DEV_SERVER) : pathToFileURL(INDEX_FILE)
+if (DEV_SERVER && (!['http:', 'https:'].includes(ENTRY.protocol) || ENTRY.username || ENTRY.password)) {
+  throw new Error('Invalid development server URL')
+}
+
+// file: documents have opaque origins. Compare the actual entry point, allowing
+// hash navigation and Vite's cache-busting query string only.
+function isAppPage(raw: string): boolean {
+  try {
+    const url = new URL(raw)
+    return url.protocol === ENTRY.protocol && url.host === ENTRY.host &&
+      !url.username && !url.password && url.pathname === ENTRY.pathname
+  } catch {
+    return false
+  }
+}
 
 const TABLES = { en, 'zh-CN': zhCN, fr, es, ru, ar } as const
 const SUPPORTED_LOCALES = Object.keys(TABLES) as LocaleId[]
@@ -1037,7 +1055,6 @@ function scheduleWindowSave(): void {
  * from inside itself.
  */
 const LOCAL_SCHEMES = new Set([
-  'file:',
   'data:',
   'blob:',
   'about:',
@@ -1045,26 +1062,6 @@ const LOCAL_SCHEMES = new Set([
   'chrome:',
   'chrome-extension:',
 ])
-
-/** Every spelling of "this machine" a URL can carry. `new URL()` keeps the brackets on an IPv6 literal. */
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
-
-/**
- * The dev server's host, when there is one.
- *
- * `npx vite --host` legitimately binds a LAN address, and the window is then
- * loaded from it — refusing that would mean this guard breaks development while
- * changing nothing about the packaged build, where `DEV_SERVER` is undefined and
- * this is `null`.
- */
-const DEV_SERVER_HOST = ((): string | null => {
-  if (!DEV_SERVER) return null
-  try {
-    return new URL(DEV_SERVER).hostname
-  } catch {
-    return null
-  }
-})()
 
 function isLocalRequest(url: string): boolean {
   let parsed: URL
@@ -1075,9 +1072,11 @@ function isLocalRequest(url: string): boolean {
     // this function is to answer only for what it can actually read.
     return false
   }
+  if (parsed.protocol === 'file:') return !parsed.host
   if (LOCAL_SCHEMES.has(parsed.protocol)) return true
-  if (!/^(https?|wss?):$/.test(parsed.protocol)) return false
-  return LOOPBACK_HOSTS.has(parsed.hostname) || parsed.hostname === DEV_SERVER_HOST
+  if (!DEV_SERVER || parsed.host !== ENTRY.host) return false
+  return parsed.protocol === ENTRY.protocol ||
+    parsed.protocol === (ENTRY.protocol === 'https:' ? 'wss:' : 'ws:')
 }
 
 /**
@@ -1117,17 +1116,17 @@ function hardenSession(): void {
       callback({ cancel: false })
       return
     }
-    // Worth a line every time. If the sanitizer and the CSP are both doing
-    // their jobs this never fires, so a single occurrence is the news — and
-    // without the URL there would be no way to tell a tracking pixel from a
-    // feature somebody added without noticing it needed the network.
-    console.error(
-      `[aevistle] blocked a ${details.resourceType} request from the renderer to ${details.url.slice(0, 200)}`,
-    )
+    // A blocked URL may contain a message ID, email address or bearer token.
+    console.error(`[aevistle] blocked a ${details.resourceType} request from the renderer`)
     callback({ cancel: true })
   })
 
-  ses.setPermissionRequestHandler((_contents, permission, callback, details) => {
+  ses.setPermissionRequestHandler((contents, permission, callback, details) => {
+    if (!mainWindow || contents !== mainWindow.webContents || !details.isMainFrame ||
+        !isAppPage(details.requestingUrl)) {
+      callback(false)
+      return
+    }
     /*
      * The camera, and only the camera.
      *
@@ -1273,15 +1272,10 @@ function createWindow(): void {
    */
   rendererLoaded = false
   mainWindow.webContents.on('did-finish-load', () => {
+    if (!mainWindow || !isAppPage(mainWindow.webContents.getURL())) return
     rendererLoaded = true
     flushShare()
   })
-
-  if (DEV_SERVER) {
-    void mainWindow.loadURL(DEV_SERVER)
-  } else {
-    void mainWindow.loadFile(path.join(DIRNAME, '..', 'dist', 'index.html'))
-  }
 
   // Any attempt to open a new window goes to the OS browser, never to a new
   // Electron window with our preload attached.
@@ -1356,12 +1350,17 @@ function createWindow(): void {
   })
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    const current = mainWindow?.webContents.getURL() ?? ''
-    if (new URL(url).origin !== new URL(current).origin) {
+    if (!isAppPage(url)) {
       event.preventDefault()
       void openExternalSafely(url)
     }
   })
+  mainWindow.webContents.on('will-redirect', (event) => {
+    if (event.isMainFrame && !isAppPage(event.url)) event.preventDefault()
+  })
+
+  if (DEV_SERVER) void mainWindow.loadURL(DEV_SERVER)
+  else void mainWindow.loadFile(INDEX_FILE)
 
   // Closing the window keeps the scheduler alive in the tray; quitting is
   // explicit. Without this, "send at 3am" would only work if the user left the
@@ -1797,6 +1796,21 @@ function registerOAuthStore(): void {
 
 function registerIpc(): void {
   registerOAuthStore()
+
+  // All bridge calls, including those that read credentials or open files,
+  // must originate in the live main frame of our own window.
+  const ipcMain: Pick<Electron.IpcMain, 'handle'> = {
+    handle(channel, listener) {
+      electronIpc.handle(channel, (event, ...args) => {
+        const frame = event.senderFrame
+        if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents ||
+            !frame || frame !== event.sender.mainFrame || !isAppPage(frame.url)) {
+          throw new Error('Untrusted IPC sender')
+        }
+        return listener(event, ...args)
+      })
+    },
+  }
 
   ipcMain.handle(IPC.loadState, () => loadState())
   ipcMain.handle(IPC.saveState, (_e, state: unknown) => saveState(state))
@@ -2324,16 +2338,17 @@ function registerIpc(): void {
       show: false,
       webPreferences: { sandbox: true, javascript: false, contextIsolation: true },
     })
-    const tmp = path.join(app.getPath('temp'), `aevistle-pdf-${Date.now()}.html`)
+    const dir = await fs.mkdtemp(path.join(app.getPath('temp'), 'aevistle-pdf-'))
+    const tmp = path.join(dir, 'message.html')
     try {
-      await fs.writeFile(tmp, String(html ?? ''), 'utf8')
+      await fs.writeFile(tmp, String(html ?? ''), { flag: 'wx', mode: 0o600 })
       await win.loadFile(tmp)
       const pdf = await win.webContents.printToPDF({ printBackground: true })
       await fs.writeFile(result.filePath, pdf)
       return result.filePath
     } finally {
       win.destroy()
-      fs.rm(tmp, { force: true }).catch(() => {})
+      await fs.rm(dir, { recursive: true, force: true }).catch(() => {})
     }
   })
 
@@ -2772,15 +2787,14 @@ function registerIpc(): void {
     if (!resolved.startsWith(path.resolve(expected) + path.sep)) {
       throw new Error('Refusing to launch a file from outside the download folder')
     }
-    await fs.access(resolved)
+    await verifyInstaller(resolved, app.getVersion())
 
-    // Quit first: the installer replaces files this process has open, and on
-    // Windows that fails with a file-in-use error the user cannot interpret.
+    // Check immediately before dispatch, and keep the app running if launch fails.
+    const error = await shell.openPath(resolved)
+    if (error) throw new Error(error)
     quitting = true
     scheduler.stop()
-    setTimeout(() => {
-      void shell.openPath(resolved).finally(() => app.quit())
-    }, 300)
+    app.quit()
   })
 }
 

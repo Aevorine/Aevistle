@@ -282,7 +282,9 @@ Section 2 excludes Anthropic and other specified parties. Independent users may 
 
 ## Maintenance and automation
 
-Version 0.5.3 adds automatic updates — on by default, with a switch in Settings → Updates; it checks and downloads in the background but still asks before installing. It also brings the warm-paper interface refresh, the desktop Home dashboard and Settings index rail, rebuilt screenshots, and a dependency audit clean at the high threshold. Download signed Windows and Android artifacts from [Releases](https://github.com/Aevorine/Aevistle/releases/latest). Only the two newest published releases are retained.
+[Version 0.5.4](https://github.com/Aevorine/Aevistle/releases/tag/v0.5.4) strengthens update verification on both platforms, restricts desktop bridge access to the app's main frame and updates mail parsing dependencies.
+
+Version 0.5.3 added automatic updates — on by default, with a switch in Settings → Updates; it checks and downloads in the background but still asks before installing. It also brings the warm-paper interface refresh, the desktop Home dashboard and Settings index rail, rebuilt screenshots, and a dependency audit clean at the high threshold. Download signed Windows and Android artifacts from [Releases](https://github.com/Aevorine/Aevistle/releases/latest). Only the two newest published releases are retained.
 
 - [User guide and troubleshooting](docs/wiki/Home.md)
 - [Maintenance roadmap](docs/ROADMAP.md)
