@@ -2456,7 +2456,7 @@ export function SettingsView({ openAccountOnMount }: { openAccountOnMount?: bool
               <div className="kv__k">{t('settings.dataLocation')}</div>
               <div className="kv__v mono">{info?.dataLocation ?? '—'}</div>
               <div className="kv__k">{t('settings.license')}</div>
-              <div className="kv__v">MIT</div>
+              <div className="kv__v">MIT + NO CLAUDE (MITNC-1.0)</div>
               <div className="kv__k">{t('settings.sourceCode')}</div>
               <div className="kv__v">
                 <button

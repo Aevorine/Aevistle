@@ -18,7 +18,7 @@ at midnight while you are asleep.*
 
 [![Release](https://img.shields.io/github/v/release/Aevorine/Aevistle?style=flat-square&color=4f46e5)](https://github.com/Aevorine/Aevistle/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/Aevorine/Aevistle/ci.yml?branch=main&style=flat-square&color=4f46e5&label=checks)](https://github.com/Aevorine/Aevistle/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-MIT-4f46e5?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/license-MITNC--1.0-4f46e5?style=flat-square)](LICENSE)
 [![Windows](https://img.shields.io/badge/Windows-x64-4f46e5?style=flat-square&logo=windows)](https://github.com/Aevorine/Aevistle/releases/latest)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-4f46e5?style=flat-square&logo=android)](https://github.com/Aevorine/Aevistle/releases/latest)
 [![Languages](https://img.shields.io/badge/languages-6-4f46e5?style=flat-square)](#language)
@@ -276,7 +276,9 @@ request runs the same `npm run check` you would run locally.
 
 ## License
 
-[MIT](LICENSE) © Aevistle contributors
+[MIT + NO CLAUDE (MITNC-1.0)](LICENSE) © Aevistle contributors
+
+Section 2 excludes Anthropic and other specified parties. Independent users may choose their tools under Section 2(c). Previous grants and third-party licenses remain unchanged.
 
 ## Maintenance and automation
 

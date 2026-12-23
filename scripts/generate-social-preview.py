@@ -76,7 +76,7 @@ def main() -> None:
         x_text = x
 
     draw.text((x_text, y + 6), "Aevistle", font=font(BOLD, 76), fill=INK)
-    draw.text((x_text, y + 92), "v0.1.0  ·  MIT", font=font(REG, 26), fill=MUTED)
+    draw.text((x_text, y + 92), "MIT + NO CLAUDE (MITNC-1.0)", font=font(REG, 26), fill=MUTED)
 
     draw.text(
         (x, 300),

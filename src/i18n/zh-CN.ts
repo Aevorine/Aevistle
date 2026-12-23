@@ -486,7 +486,7 @@ export const zhCN: Translations = {
   'settings.version': '版本',
   'settings.platform': '平台',
   'settings.sourceCode': '源代码',
-  'settings.license': '开源协议',
+  'settings.license': '许可证',
 
   'data.title': '数据文件夹',
   'data.current': '所有数据都存在这里',

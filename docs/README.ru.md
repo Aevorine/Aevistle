@@ -19,7 +19,7 @@
 
 [![Release](https://img.shields.io/github/v/release/Aevorine/Aevistle?style=flat-square&color=4f46e5)](https://github.com/Aevorine/Aevistle/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/Aevorine/Aevistle/ci.yml?branch=main&style=flat-square&color=4f46e5&label=checks)](https://github.com/Aevorine/Aevistle/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-MIT-4f46e5?style=flat-square)](../LICENSE)
+[![License](https://img.shields.io/badge/license-MITNC--1.0-4f46e5?style=flat-square)](../LICENSE)
 [![Windows](https://img.shields.io/badge/Windows-x64-4f46e5?style=flat-square&logo=windows)](https://github.com/Aevorine/Aevistle/releases/latest)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-4f46e5?style=flat-square&logo=android)](https://github.com/Aevorine/Aevistle/releases/latest)
 [![Languages](https://img.shields.io/badge/languages-6-4f46e5?style=flat-square)](#language)
@@ -262,4 +262,6 @@ request прогоняет тот же `npm run check`, что и вы лока�
 
 ## Лицензия
 
-[MIT](../LICENSE) © Aevistle contributors
+[MIT + NO CLAUDE (MITNC-1.0)](../LICENSE) © Aevistle contributors
+
+Раздел 2 исключает Anthropic и других указанных в нём лиц из числа получателей лицензии. Независимые пользователи могут выбирать инструменты в соответствии с разделом 2(c). Ранее предоставленные права и лицензии третьих лиц остаются без изменений.

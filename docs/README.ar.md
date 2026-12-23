@@ -18,7 +18,7 @@ Aevistle بإرسالها في وقتها، حتى والنافذة مغلقة. 
 
 [![Release](https://img.shields.io/github/v/release/Aevorine/Aevistle?style=flat-square&color=4f46e5)](https://github.com/Aevorine/Aevistle/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/Aevorine/Aevistle/ci.yml?branch=main&style=flat-square&color=4f46e5&label=checks)](https://github.com/Aevorine/Aevistle/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-MIT-4f46e5?style=flat-square)](../LICENSE)
+[![License](https://img.shields.io/badge/license-MITNC--1.0-4f46e5?style=flat-square)](../LICENSE)
 [![Windows](https://img.shields.io/badge/Windows-x64-4f46e5?style=flat-square&logo=windows)](https://github.com/Aevorine/Aevistle/releases/latest)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-4f46e5?style=flat-square&logo=android)](https://github.com/Aevorine/Aevistle/releases/latest)
 [![Languages](https://img.shields.io/badge/languages-6-4f46e5?style=flat-square)](#language)
@@ -253,6 +253,8 @@ android/         أندرويد: JavaMail (إرسال واستقبال)، Keysto
 
 ## الرخصة
 
-[MIT](../LICENSE) © Aevistle contributors
+[MIT + NO CLAUDE (MITNC-1.0)](../LICENSE) © Aevistle contributors
+
+يستثني القسم 2 شركة Anthropic والأطراف الأخرى المحددة فيه من الترخيص. يمكن للمستخدمين المستقلين اختيار أدواتهم وفقًا للقسم 2(c). تظل الأذونات السابقة وتراخيص الجهات الخارجية دون تغيير.
 
 </div>

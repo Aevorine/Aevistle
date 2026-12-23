@@ -16,7 +16,7 @@ Windows 和安卓是同一个应用，不用注册账号，没有服务器，不
 
 [![Release](https://img.shields.io/github/v/release/Aevorine/Aevistle?style=flat-square&color=4f46e5)](https://github.com/Aevorine/Aevistle/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/Aevorine/Aevistle/ci.yml?branch=main&style=flat-square&color=4f46e5&label=checks)](https://github.com/Aevorine/Aevistle/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-MIT-4f46e5?style=flat-square)](../LICENSE)
+[![License](https://img.shields.io/badge/license-MITNC--1.0-4f46e5?style=flat-square)](../LICENSE)
 [![Windows](https://img.shields.io/badge/Windows-x64-4f46e5?style=flat-square&logo=windows)](https://github.com/Aevorine/Aevistle/releases/latest)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-4f46e5?style=flat-square&logo=android)](https://github.com/Aevorine/Aevistle/releases/latest)
 [![Languages](https://img.shields.io/badge/languages-6-4f46e5?style=flat-square)](#language)
@@ -252,4 +252,6 @@ android/         安卓：JavaMail（收发信）、Keystore、AlarmManager + Wo
 
 ## 许可
 
-[MIT](../LICENSE) © Aevistle contributors
+[MIT + NO CLAUDE (MITNC-1.0)](../LICENSE) © Aevistle contributors
+
+第 2 条将 Anthropic 等指定主体排除在授权范围之外。独立用户仍可依第 2(c) 条自行选择工具。此前授予的许可及第三方组件的许可保持不变。

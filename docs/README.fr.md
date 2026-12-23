@@ -19,7 +19,7 @@ d’anniversaire à minuit, pendant que vous dormez.*
 
 [![Release](https://img.shields.io/github/v/release/Aevorine/Aevistle?style=flat-square&color=4f46e5)](https://github.com/Aevorine/Aevistle/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/Aevorine/Aevistle/ci.yml?branch=main&style=flat-square&color=4f46e5&label=checks)](https://github.com/Aevorine/Aevistle/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-MIT-4f46e5?style=flat-square)](../LICENSE)
+[![License](https://img.shields.io/badge/license-MITNC--1.0-4f46e5?style=flat-square)](../LICENSE)
 [![Windows](https://img.shields.io/badge/Windows-x64-4f46e5?style=flat-square&logo=windows)](https://github.com/Aevorine/Aevistle/releases/latest)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-4f46e5?style=flat-square&logo=android)](https://github.com/Aevorine/Aevistle/releases/latest)
 [![Languages](https://img.shields.io/badge/languages-6-4f46e5?style=flat-square)](#language)
@@ -266,4 +266,6 @@ request passe le même `npm run check` que vous lanceriez en local.
 
 ## Licence
 
-[MIT](../LICENSE) © Aevistle contributors
+[MIT + NO CLAUDE (MITNC-1.0)](../LICENSE) © Aevistle contributors
+
+La section 2 exclut Anthropic et les autres parties qui y sont désignées. Les utilisateurs indépendants peuvent choisir leurs outils selon la section 2(c). Les autorisations antérieures et les licences des tiers restent inchangées.

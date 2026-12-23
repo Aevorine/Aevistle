@@ -39,4 +39,4 @@ VERSION stands for the release version. Installation and data storage are separa
 
 ## Licence
 
-Aevistle uses the [MIT licence](https://github.com/Aevorine/Aevistle/blob/main/LICENSE).
+Aevistle uses the [MIT + NO CLAUDE License (MITNC-1.0)](https://github.com/Aevorine/Aevistle/blob/main/LICENSE).
