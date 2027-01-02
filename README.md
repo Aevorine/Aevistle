@@ -42,6 +42,16 @@ at midnight while you are asleep.*
 
 ---
 
+## Reading mail and arranging the workspace
+
+Images that pass the check appear in the message. If something is missing,
+open the shield beside Reply to see why and retry eligible images.
+Drag sidebar shortcuts vertically on Windows. On phones, hold a bottom tab
+and drag it sideways. The sliders let you hide or restore shortcuts and
+Home sections without deleting your mail.
+
+[Everyday use](https://github.com/Aevorine/Aevistle/wiki/Everyday-use) · [中文操作指南](https://github.com/Aevorine/Aevistle/wiki/日常使用)
+
 ## Why this exists
 
 Every mail client can send an email. Almost none of them can promise you it
@@ -74,14 +84,13 @@ own and collects nothing.
 Aevistle has no server. There is no account to create, no telemetry and no
 crash reporting.
 
-A short, fixed list of things ever leaves your device: **the SMTP connection to
-your own provider**; **the IMAP connection to your own provider**, for accounts
-where you turned receiving on; **a remote image in a received message**, only
-when you ask for that one by name; **an update check** to `api.github.com`, if
-you leave it on; and **one year of public holiday dates**, when you press
-"check online". The last two are whitelisted by host *and* exact path and leave
-from the trusted process, not from the part of the app that renders mail —
-which has no outbound network reach at all.
+The app connects to your email provider for SMTP and, when enabled, IMAP.
+Remote images load automatically by default. Downloading an image or checking
+it again may reveal the time and your IP address to its host. You can restrict
+loading per account. Reading a cached copy makes no new image request.
+
+Updates come from GitHub. Automatic installation also checks a version number
+on XuanCloud. Online holiday lookup runs when you ask for it.
 
 Pairing two devices adds nothing to that list. They talk to each other on your
 own network, with no cloud and no relay in the middle.
@@ -102,7 +111,7 @@ things that deliberately stay behind → **[docs/PRIVACY.md](docs/PRIVACY.md)**.
 | 🎌 **Working calendars** | Public holidays, weekends of your own choosing, 调休 make-up days, six country presets and `.ics` both ways. Each reminder opts in. [→](docs/FEATURES.md#working-days-you-define) |
 | 🌐 **Delivery windows** | A reminder lands inside the *recipient's* working day, not yours — and it is reported, never held back, when the windows cannot agree. [→](docs/FEATURES.md#delivery-windows) |
 | 📆 **The month grid is the schedule** | Drag to move, click to open, tinted by how busy the day is — plus recipient chips, a body preview and delivery badges. [→](docs/FEATURES.md#the-month-grid-is-the-schedule) |
-| 📥 **Optional inbox** | IMAP, unified across accounts, remote images blocked by default, with verification codes lifted onto a screen of their own. [→](docs/FEATURES.md#optional-inbox) |
+| 📥 **Optional inbox** | IMAP, unified across accounts, per-account image controls, with verification codes lifted onto a screen of their own. [→](docs/FEATURES.md#optional-inbox) |
 | 🔤 **Merge variables** | Per-recipient contact fields plus calendar ones like `{{nextWorkday}}`, resolved at send time, with Cc and Bcc dropped from the copies. [→](docs/FEATURES.md#merge-variables) |
 | 🔐 **Passwords stay put** | Encrypted by the OS: DPAPI on Windows, the hardware-backed Keystore on Android. Never in the settings file, never in an export. [→](docs/FEATURES.md#passwords-stay-put) |
 | 🎨 **Seven visual styles** | Each with a real light and a real dark form, and one of them WCAG AAA throughout rather than approximately. [→](docs/FEATURES.md#seven-visual-styles) |
